@@ -1,0 +1,66 @@
+import type { Object3D } from 'three';
+
+export type ModelFormat = 'glb' | 'obj' | 'fbx';
+
+export type DisplayMode = 'material' | 'solid' | 'wireframe' | 'topology';
+
+export type TransformMode = 'off' | 'translate' | 'rotate' | 'scale';
+
+export type AppStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+export type AppView = 'home' | 'viewer';
+
+export type Vec3Tuple = [number, number, number];
+
+export interface ModelTransform {
+  position: Vec3Tuple;
+  rotation: Vec3Tuple;
+  scale: Vec3Tuple;
+}
+
+export interface OriginalMeshFaces {
+  meshName: string;
+  vertexPositions: Float32Array;
+  faces: number[][];
+}
+
+export interface ModelFileInfo {
+  name: string;
+  format: ModelFormat;
+  sizeBytes: number;
+}
+
+export interface ModelMetadata {
+  generator: string | null;
+  version: string | null;
+  upAxis: string | null;
+  units: string | null;
+}
+
+export interface ModelDocument {
+  object: Object3D;
+  file: ModelFileInfo;
+  originalFaces: OriginalMeshFaces[] | null;
+  metadata: ModelMetadata;
+  warnings: string[];
+  dispose: () => void;
+}
+
+export const LARGE_FILE_WARNING_BYTES = 50 * 1024 * 1024;
+
+export const SUPPORTED_MODEL_EXTENSIONS = ['glb', 'fbx', 'obj'] as const;
+
+export const SUPPORTED_COMPANION_EXTENSIONS = ['mtl', 'png', 'jpg', 'jpeg'] as const;
+
+export const ACCEPTED_FILE_EXTENSIONS = [
+  ...SUPPORTED_MODEL_EXTENSIONS,
+  ...SUPPORTED_COMPANION_EXTENSIONS,
+] as const;
+
+export function createIdentityTransform(): ModelTransform {
+  return {
+    position: [0, 0, 0],
+    rotation: [0, 0, 0],
+    scale: [1, 1, 1],
+  };
+}

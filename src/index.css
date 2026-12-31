@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Uni Sans Thin";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src:
+    local("Uni Sans Thin"),
+    local("Uni Sans Thin CAPS"),
+    url("https://fonts.cdnfonts.com/s/18511/UniSansDemoThinCAPS.woff") format("woff");
+}
+
+@theme {
+  --color-canvas: #090a0b;
+  --color-surface: #111416;
+  --color-surface-raised: #191e21;
+  --color-border-subtle: #242c30;
+  --color-border-strong: #36434a;
+  --color-ink: #f2f5f7;
+  --color-ink-muted: #a3b0b8;
+  --color-ink-subtle: #71808a;
+  --color-accent: #579eba;
+  --color-accent-hover: #72b5cf;
+  --color-accent-strong: #3f7f99;
+  --color-accent-ink: #061116;
+  --color-danger: #ef4444;
+  --font-display: "Uni Sans Thin", "Varela Round", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Varela Round", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Varela Round", ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes hex-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(10px, -18px, 0) rotate(14deg);
+  }
+}
+
+@keyframes hex-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-12px, 16px, 0) rotate(-16deg) scale(1.06);
+  }
+}
+
+@keyframes hex-drift-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(8px, 12px, 0) rotate(9deg);
+  }
+  66% {
+    transform: translate3d(-9px, -10px, 0) rotate(-8deg);
+  }
+}
+
+.animate-hex-a {
+  animation: hex-drift-a var(--hex-duration, 13s) ease-in-out var(--hex-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.animate-hex-b {
+  animation: hex-drift-b var(--hex-duration, 16s) ease-in-out var(--hex-delay, 0s) infinite;
+  will-change: transform;
+}
+
+.animate-hex-c {
+  animation: hex-drift-c var(--hex-duration, 19s) ease-in-out var(--hex-delay, 0s) infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hex-a,
+  .animate-hex-b,
+  .animate-hex-c {
+    animation: none;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+}
