@@ -6,7 +6,7 @@ interface HeroTitleFrameProps {
 
 export function HeroTitleFrame({ children }: HeroTitleFrameProps) {
   return (
-    <div className="relative flex w-full max-w-2xl flex-col items-center px-5 py-5 sm:px-10 sm:py-6">
+    <div className="relative flex w-full max-w-2xl flex-col items-center px-4 py-3 sm:px-8 sm:py-4">
       <div
         className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
         aria-hidden="true"
@@ -114,40 +114,6 @@ export function HeroTitleFrame({ children }: HeroTitleFrameProps) {
           </g>
         </svg>
       </div>
-
-      <span
-        className="pointer-events-none absolute top-0 left-0 h-4 w-4 rounded-tl-sm border-t border-l border-accent/55"
-        aria-hidden="true"
-      />
-      <span
-        className="pointer-events-none absolute top-0 right-0 h-4 w-4 rounded-tr-sm border-t border-r border-accent/55"
-        aria-hidden="true"
-      />
-      <span
-        className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 rounded-bl-sm border-b border-l border-accent/55"
-        aria-hidden="true"
-      />
-      <span
-        className="pointer-events-none absolute right-0 bottom-0 h-4 w-4 rounded-br-sm border-r border-b border-accent/55"
-        aria-hidden="true"
-      />
-
-      <div
-        className="pointer-events-none absolute top-1.5 left-5 hidden items-center gap-1.5 font-mono text-[10px] tracking-widest text-ink-subtle/80 sm:flex"
-        aria-hidden="true"
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-[#e05d5d]/80" />
-        <span className="h-1.5 w-1.5 rounded-full bg-[#5cb88a]/80" />
-        <span className="h-1.5 w-1.5 rounded-full bg-[#579eba]/90" />
-        <span className="ml-0.5">XYZ</span>
-      </div>
-
-      <span
-        className="pointer-events-none absolute top-1.5 right-5 hidden font-mono text-[10px] tracking-widest text-ink-subtle/80 sm:inline"
-        aria-hidden="true"
-      >
-        Z-UP · PBR
-      </span>
 
       <div className="relative z-10 flex flex-col items-center">{children}</div>
     </div>

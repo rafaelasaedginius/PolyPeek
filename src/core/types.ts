@@ -36,6 +36,8 @@ export type DisplayMode = 'material' | 'solid' | 'wireframe' | 'topology';
 
 export type TransformMode = 'off' | 'translate' | 'rotate' | 'scale';
 
+export type TransformAxisLock = 'all' | 'x' | 'y' | 'z';
+
 export type AppStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type AppView = 'home' | 'viewer';

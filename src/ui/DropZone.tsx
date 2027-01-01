@@ -53,6 +53,7 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
   };
 
   const shouldShowEmptyState = showEmptyCard && !document && status !== 'loading';
+  const shouldShowLoadingOverlay = showEmptyCard && !document && status === 'loading';
 
   return (
     <div
@@ -63,6 +64,25 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
       className="relative flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-[#2d3339]"
     >
       {children}
+
+      {shouldShowLoadingOverlay ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="relative z-10 mx-4 flex w-full max-w-xs flex-col items-center rounded-2xl border border-border-strong bg-surface/92 px-6 py-7 text-center shadow-2xl backdrop-blur-md"
+        >
+          <span
+            className="h-8 w-8 animate-spin rounded-full border-2 border-accent/25 border-t-accent"
+            aria-hidden="true"
+          />
+          <p className="mt-4 font-display text-base font-normal tracking-wider text-ink">
+            Loading 3D model...
+          </p>
+          <p className="mt-1 text-xs text-ink-muted">
+            Parsing geometry and materials locally in your browser.
+          </p>
+        </div>
+      ) : null}
 
       {shouldShowEmptyState ? (
         <div className="relative z-10 mx-4 w-full max-w-md rounded-2xl border border-border-subtle bg-surface/85 p-6 text-center shadow-2xl backdrop-blur-md sm:p-8">

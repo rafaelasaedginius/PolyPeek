@@ -204,4 +204,125 @@ describe('useAppStore', () => {
     expect(store.getState().document).toBe(objSample.doc);
     expect(store.getState().status).toBe('ready');
   });
+
+  it('manages transform mode, axis snap lock, numeric transform updates, and reset cleanly', () => {
+    const store = createAppStore();
+
+    store.getState().setTransformMode('translate');
+    expect(store.getState().transformMode).toBe('translate');
+    expect(store.getState().transformAxisLock).toBe('all');
+
+    store.getState().setTransformAxisLock('z');
+    expect(store.getState().transformAxisLock).toBe('z');
+
+    store.getState().setTransformMode('rotate');
+    expect(store.getState().transformMode).toBe('rotate');
+    expect(store.getState().transformAxisLock).toBe('all');
+
+    store.getState().setTransform({
+      position: [1.5, -2, 3],
+      rotation: [15, 30, 45],
+      scale: [2, 2, 2],
+    });
+    expect(store.getState().transform.position).toEqual([1.5, -2, 3]);
+
+    store.getState().resetTransform();
+    expect(store.getState().transform).toEqual({
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+    });
+    expect(store.getState().transformAxisLock).toBe('all');
+  });
+
+  it('supports undo and redo for transform edits capped at 20 history steps and modal cancel/confirm', () => {
+    const store = createAppStore();
+
+    for (let step = 1; step <= 25; step += 1) {
+      store.getState().commitTransform({
+        position: [step, 0, 0],
+        rotation: [0, 0, 0],
+        scale: [1, 1, 1],
+      });
+    }
+
+    expect(store.getState().transform.position[0]).toBe(25);
+    expect(store.getState().transformHistory.length).toBe(20);
+    expect(store.getState().transformHistory[0]!.position[0]).toBe(5);
+
+    store.getState().undoTransform();
+    expect(store.getState().transform.position[0]).toBe(24);
+    expect(store.getState().transformFuture.length).toBe(1);
+
+    store.getState().redoTransform();
+    expect(store.getState().transform.position[0]).toBe(25);
+    expect(store.getState().transformFuture.length).toBe(0);
+
+    store.getState().startModalTransform('translate');
+    store.getState().setTransform({
+      position: [99, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+    });
+    store.getState().cancelModalTransform();
+    expect(store.getState().transform.position[0]).toBe(25);
+    expect(store.getState().isModalTransform).toBe(false);
+
+    store.getState().startModalTransform('rotate');
+    store.getState().setTransform({
+      position: [25, 0, 0],
+      rotation: [0, 0, 45],
+      scale: [1, 1, 1],
+    });
+    store.getState().confirmModalTransform();
+    expect(store.getState().transform.rotation[2]).toBe(45);
+    expect(store.getState().isModalTransform).toBe(false);
+
+    store.getState().undoTransform();
+    expect(store.getState().transform.rotation[2]).toBe(0);
+  });
+
+  it('clears the active model and inspector while remaining in viewer via clearModel', async () => {
+    const loaded = createFakeDocument('cube.glb', ['Sample warning']);
+    const store = createAppStore({
+      loadFiles: async () => loaded.doc,
+      analyzeDocument: async () => ({
+        meshCount: 1,
+        vertexCount: 8,
+        edgeCount: 12,
+        triangleCount: 0,
+        quadCount: 6,
+        ngonCount: 0,
+        materialCount: 1,
+        textures: [],
+        uvSets: ['UV0'],
+        animationCount: 0,
+        boneCount: 0,
+        boundingBox: { width: 2, height: 2, depth: 2 },
+      }),
+    });
+
+    await store.getState().openFiles([createFakeFile('cube.glb')]);
+    await Promise.resolve();
+    store.getState().commitTransform({
+      position: [1, 2, 3],
+      rotation: [0, 0, 15],
+      scale: [2, 2, 2],
+    });
+
+    store.getState().clearModel();
+
+    expect(loaded.dispose).toHaveBeenCalledTimes(1);
+    expect(store.getState().activeView).toBe('viewer');
+    expect(store.getState().status).toBe('idle');
+    expect(store.getState().document).toBeNull();
+    expect(store.getState().statistics).toBeNull();
+    expect(store.getState().warnings).toEqual([]);
+    expect(store.getState().transformHistory).toEqual([]);
+    expect(store.getState().transform).toEqual({
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+    });
+  });
 });

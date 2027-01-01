@@ -5,9 +5,9 @@ import { useAppStore } from '../state';
 import { CameraRig } from './CameraRig';
 import { FloorGrid } from './FloorGrid';
 import { computeModelFrame, createDefaultFrame } from './framing';
-import { ModelObject } from './ModelObject';
 import { OrientationGizmo } from './OrientationGizmo';
 import { SceneLighting } from './SceneLighting';
+import { TransformableModel } from './TransformableModel';
 
 const DEFAULT_FOV = 45;
 
@@ -18,6 +18,12 @@ function ViewerScene() {
   const isAutoRotate = useAppStore((state) => state.isAutoRotate);
   const autoRotateSpeed = useAppStore((state) => state.autoRotateSpeed);
   const cameraResetVersion = useAppStore((state) => state.cameraResetVersion);
+  const transform = useAppStore((state) => state.transform);
+  const transformMode = useAppStore((state) => state.transformMode);
+  const transformAxisLock = useAppStore((state) => state.transformAxisLock);
+  const isModalTransform = useAppStore((state) => state.isModalTransform);
+  const setTransform = useAppStore((state) => state.setTransform);
+  const recordTransformSnapshot = useAppStore((state) => state.recordTransformSnapshot);
 
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -39,9 +45,18 @@ function ViewerScene() {
       {displayMode === 'material' ? <SceneLighting /> : null}
 
       {document ? (
-        <group rotation={[Math.PI / 2, 0, 0]}>
-          <ModelObject document={document} displayMode={displayMode} />
-        </group>
+        <TransformableModel
+          document={document}
+          displayMode={displayMode}
+          pivot={frame.target}
+          frameDistance={frame.distance}
+          transform={transform}
+          transformMode={transformMode}
+          transformAxisLock={transformAxisLock}
+          isModalTransform={isModalTransform}
+          onTransformChange={setTransform}
+          onTransformCommit={recordTransformSnapshot}
+        />
       ) : null}
 
       <FloorGrid visible={isGridVisible} frame={frame} />

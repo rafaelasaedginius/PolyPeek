@@ -20,18 +20,12 @@ export function Header({ onPickFiles }: HeaderProps) {
           aria-label="Back to PolyPeek home"
           className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-1.5 text-left transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/40 bg-accent/15 text-accent">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              className="h-4 w-4"
-              aria-hidden="true"
-            >
-              <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" />
-              <path d="M12 12 4 7.5M12 12l8-4.5M12 12v9" />
-            </svg>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-surface-raised p-1">
+            <img
+              src="/assets/logo.png"
+              alt="PolyPeek logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="flex min-w-0 items-baseline gap-2.5">
             <span className="font-display text-lg font-normal tracking-wider text-ink">
@@ -57,7 +51,8 @@ export function Header({ onPickFiles }: HeaderProps) {
         <button
           type="button"
           onClick={onPickFiles}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-surface-raised px-3 py-1.5 text-xs font-medium text-ink transition hover:border-accent/50 hover:bg-border-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label="Open 3D model files"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-strong bg-surface-raised px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-accent/50 hover:bg-border-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3"
         >
           <svg
             viewBox="0 0 24 24"
@@ -70,7 +65,7 @@ export function Header({ onPickFiles }: HeaderProps) {
             <path d="M12 16V4m0 0-4 4m4-4 4 4" />
             <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
           </svg>
-          <span>Open Files</span>
+          <span className="hidden sm:inline">Open Files</span>
         </button>
 
         <button

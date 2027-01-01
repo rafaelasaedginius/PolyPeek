@@ -1,12 +1,16 @@
-import { useRef, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ChangeEvent, type ReactNode } from 'react';
 import { useAppStore } from '../state';
 import { DropZone } from './DropZone';
 import { FILE_INPUT_ACCEPT } from './fileAccept';
 import { Header } from './Header';
 import { HomePage } from './HomePage';
+import { LeftToolRail } from './LeftToolRail';
 import { SidePanel } from './SidePanel';
 import { StatusBanners } from './StatusBanners';
 import { Toolbar } from './Toolbar';
+import { TransformHudBadge } from './TransformHudBadge';
+import { useTransformShortcuts } from './useTransformShortcuts';
+import { ViewportOnboarding } from './ViewportOnboarding';
 
 interface AppShellProps {
   viewportSlot?: ReactNode;
@@ -16,6 +20,15 @@ export function AppShell({ viewportSlot }: AppShellProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeView = useAppStore((state) => state.activeView);
   const openFiles = useAppStore((state) => state.openFiles);
+  const setPanelOpen = useAppStore((state) => state.setPanelOpen);
+
+  useTransformShortcuts();
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+      setPanelOpen(false);
+    }
+  }, [setPanelOpen]);
 
   const handlePickFiles = () => {
     fileInputRef.current?.click();
@@ -55,7 +68,10 @@ export function AppShell({ viewportSlot }: AppShellProps) {
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <main className="relative flex min-w-0 flex-1 overflow-hidden">
               <DropZone onPickFiles={handlePickFiles}>{viewportSlot}</DropZone>
+              <LeftToolRail />
+              <TransformHudBadge />
               <StatusBanners />
+              <ViewportOnboarding />
               <Toolbar />
             </main>
 

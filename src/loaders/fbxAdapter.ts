@@ -5,6 +5,7 @@ import {
   createCompanionTextureLookup,
   detachMissingTextures,
   isEmbeddedOrBlobUrl,
+  labelMatchedTextures,
   MISSING_TEXTURE_DATA_URI,
 } from './companionTextures';
 import { createModelDisposer } from './dispose';
@@ -144,6 +145,7 @@ export const fbxAdapter: ModelLoaderAdapter = {
     manager.onLoad = () => {
       if (parsedRoot) {
         detachMissingTextures(parsedRoot);
+        labelMatchedTextures(parsedRoot, textureLookup);
       }
     };
 
@@ -157,6 +159,7 @@ export const fbxAdapter: ModelLoaderAdapter = {
 
     ensureVertexNormals(parsedRoot);
     detachMissingTextures(parsedRoot);
+    labelMatchedTextures(parsedRoot, textureLookup);
     warnings.push(...textureLookup.getMissingTextureWarnings());
 
     const metadata = binary

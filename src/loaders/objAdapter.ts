@@ -7,6 +7,7 @@ import {
   createHeadlessTextureHandler,
   extractBasename,
   isEmbeddedOrBlobUrl,
+  labelMatchedTextures,
   MISSING_TEXTURE_DATA_URI,
   type CompanionTextureLookup,
 } from './companionTextures';
@@ -239,6 +240,7 @@ export const objAdapter: ModelLoaderAdapter = {
         .map((text) => sanitizeMtlText(text, textureLookup))
         .join('\n');
       const mtlLoader = new MTLLoader(manager);
+      mtlLoader.setMaterialOptions({ ignoreZeroRGBs: true });
       const materials = mtlLoader.parse(combinedMtl, '');
       materials.preload();
       objLoader.setMaterials(materials);
@@ -253,6 +255,7 @@ export const objAdapter: ModelLoaderAdapter = {
     }
 
     ensureVertexNormals(root);
+    labelMatchedTextures(root, textureLookup);
     warnings.push(...textureLookup.getMissingTextureWarnings());
 
     const originalFaces = parseObjOriginalFaces(objText);

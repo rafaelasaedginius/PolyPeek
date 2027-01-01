@@ -42,6 +42,7 @@ export function isEmbeddedOrBlobUrl(url: string): boolean {
 export interface CompanionTextureLookup {
   hasTexture: (referencePath: string) => boolean;
   resolveTextureUrl: (referencePath: string) => string | null;
+  getMatchedFileName: (url: string) => string | null;
   recordMissing: (referencePath: string) => void;
   getMissingTextureWarnings: () => string[];
 }
@@ -61,6 +62,7 @@ export function createCompanionTextureLookup(
   }
 
   const resolvedUrls = new Map<string, string>();
+  const urlToFileName = new Map<string, string>();
   const missingByKey = new Map<string, string>();
 
   return {
@@ -88,7 +90,12 @@ export function createCompanionTextureLookup(
       }
       const url = trackObjectUrl(URL.createObjectURL(file));
       resolvedUrls.set(key, url);
+      urlToFileName.set(url, extractBasename(file.name));
       return url;
+    },
+
+    getMatchedFileName(url: string): string | null {
+      return urlToFileName.get(url) ?? null;
     },
 
     recordMissing(referencePath: string): void {
@@ -132,6 +139,36 @@ class HeadlessTextureLoader extends Loader<Texture> {
 
 export function createHeadlessTextureHandler(manager: LoadingManager): Loader<Texture> {
   return new HeadlessTextureLoader(manager);
+}
+
+export function labelMatchedTextures(
+  root: Object3D,
+  lookup: CompanionTextureLookup,
+): void {
+  root.traverse((node) => {
+    const candidate = node as Object3D & { material?: Material | Material[] };
+    const materials = Array.isArray(candidate.material)
+      ? candidate.material
+      : candidate.material
+        ? [candidate.material]
+        : [];
+
+    for (const material of materials) {
+      const record = material as unknown as Record<string, unknown>;
+      for (const slot of MATERIAL_TEXTURE_SLOTS) {
+        const value = record[slot];
+        if (value instanceof Texture) {
+          const image = value.image as { src?: string } | undefined;
+          const matchedFromSrc = image?.src ? lookup.getMatchedFileName(image.src) : null;
+          const matchedFromName = lookup.getMatchedFileName(value.name);
+          const resolvedName = matchedFromSrc ?? matchedFromName;
+          if (resolvedName) {
+            value.name = resolvedName;
+          }
+        }
+      }
+    }
+  });
 }
 
 export function detachMissingTextures(root: Object3D): void {

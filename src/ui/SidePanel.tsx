@@ -1,5 +1,6 @@
 import type { MeshStatistics, ModelMetadata } from '../core';
 import { useAppStore } from '../state';
+import { TransformSection } from './TransformSection';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -275,7 +276,7 @@ export function SidePanel() {
   const document = useAppStore((state) => state.document);
   const statistics = useAppStore((state) => state.statistics);
   const isAnalyzing = useAppStore((state) => state.isAnalyzing);
-  const resetSession = useAppStore((state) => state.resetSession);
+  const clearModel = useAppStore((state) => state.clearModel);
 
   if (!isPanelOpen) {
     return null;
@@ -301,7 +302,7 @@ export function SidePanel() {
             {document ? (
               <button
                 type="button"
-                onClick={resetSession}
+                onClick={clearModel}
                 className="rounded px-2 py-1 text-xs text-ink-muted transition hover:bg-surface-raised hover:text-ink"
               >
                 Clear
@@ -358,6 +359,8 @@ export function SidePanel() {
                   </div>
                 </dl>
               </section>
+
+              <TransformSection />
 
               <GeometrySection statistics={statistics} isAnalyzing={isAnalyzing} />
 

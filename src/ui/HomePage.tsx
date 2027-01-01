@@ -52,18 +52,12 @@ export function HomePage({ onPickFiles }: HomePageProps) {
 
       <header className="relative z-10 mx-auto flex h-18 w-full max-w-6xl shrink-0 items-center justify-between px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/45 bg-accent/15 text-accent shadow-sm shadow-accent/15">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              className="h-4.5 w-4.5"
-              aria-hidden="true"
-            >
-              <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" />
-              <path d="M12 12 4 7.5M12 12l8-4.5M12 12v9" />
-            </svg>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/35 bg-surface/85 p-1.5 shadow-sm shadow-accent/15">
+            <img
+              src="/assets/logo.png"
+              alt="PolyPeek logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <span className="font-display text-xl font-normal tracking-wider text-ink">
             PolyPeek

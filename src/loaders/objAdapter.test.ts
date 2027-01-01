@@ -172,4 +172,57 @@ map_Bump -bm 1.0 C:\\maps\\missing_normal.jpg
 
     doc.dispose();
   });
+
+  it('binds multiple MTL texture maps (diffuse, normal, specular), preserves brightness when Kd is zero, and labels texture filenames', async () => {
+    const mtlText = `newmtl CrateMat
+Kd 0 0 0
+map_Kd textures/Crate_Diffuse.png
+norm textures/Crate_Normal.png
+map_Ks textures/Crate_Spec.jpg
+`;
+    const objFile = new File([CUBE_OBJ_WITH_MTL], 'crate.obj');
+    const mtlFile = new File([mtlText], 'crate.mtl');
+    const diffuseFile = new File([new Uint8Array([137, 80, 78, 71])], 'crate_diffuse.png', {
+      type: 'image/png',
+    });
+    const normalFile = new File([new Uint8Array([137, 80, 78, 71])], 'crate_normal.png', {
+      type: 'image/png',
+    });
+    const specFile = new File([new Uint8Array([255, 216, 255])], 'crate_spec.jpg', {
+      type: 'image/jpeg',
+    });
+
+    let urlCounter = 0;
+    const createUrlSpy = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => `blob:tex-${++urlCounter}`);
+    const revokeUrlSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    try {
+      const doc = await loadModel([objFile, mtlFile, diffuseFile, normalFile, specFile]);
+
+      expect(doc.warnings).toEqual([]);
+      let loadedMesh: Mesh | null = null;
+      doc.object.traverse((node) => {
+        if (node instanceof Mesh) {
+          loadedMesh = node;
+        }
+      });
+      expect(loadedMesh).not.toBeNull();
+      const material = (loadedMesh as unknown as Mesh).material as MeshPhongMaterial;
+      expect(material.color.getHexString()).toBe('ffffff');
+      expect(material.map).not.toBeNull();
+      expect(material.map?.name).toBe('crate_diffuse.png');
+      expect(material.normalMap).not.toBeNull();
+      expect(material.normalMap?.name).toBe('crate_normal.png');
+      expect(material.specularMap).not.toBeNull();
+      expect(material.specularMap?.name).toBe('crate_spec.jpg');
+
+      doc.dispose();
+      expect(revokeUrlSpy).toHaveBeenCalledTimes(3);
+    } finally {
+      createUrlSpy.mockRestore();
+      revokeUrlSpy.mockRestore();
+    }
+  });
 });

@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import {
   LARGE_FILE_WARNING_BYTES,
   LARGE_FILE_WARNING_MESSAGE,
+  MAX_TRANSFORM_HISTORY,
   SUPPORTED_MODEL_EXTENSIONS,
+  areTransformsEqual,
+  cloneTransform,
   createIdentityTransform,
   type AppStatus,
   type AppView,
@@ -11,6 +14,7 @@ import {
   type ModelDocument,
   type ModelTransform,
   type SampleModelId,
+  type TransformAxisLock,
   type TransformMode,
 } from '../core';
 import { loadModel, loadSampleModel } from '../loaders';
@@ -39,12 +43,18 @@ export interface AppStoreState {
   autoRotateSpeed: number;
   cameraResetVersion: number;
   transformMode: TransformMode;
+  transformAxisLock: TransformAxisLock;
+  isModalTransform: boolean;
+  modalTransformStart: ModelTransform | null;
   transform: ModelTransform;
+  transformHistory: ModelTransform[];
+  transformFuture: ModelTransform[];
   warnings: string[];
   error: string | null;
   enterViewer: () => void;
   openFiles: (files: File[]) => Promise<void>;
   openSampleModel: (sampleId?: SampleModelId) => Promise<void>;
+  clearModel: () => void;
   resetSession: () => void;
   togglePanel: () => void;
   setPanelOpen: (open: boolean) => void;
@@ -54,7 +64,15 @@ export interface AppStoreState {
   setAutoRotateSpeed: (speed: number) => void;
   requestCameraReset: () => void;
   setTransformMode: (mode: TransformMode) => void;
+  setTransformAxisLock: (axisLock: TransformAxisLock) => void;
+  startModalTransform: (mode: Exclude<TransformMode, 'off'>) => void;
+  confirmModalTransform: () => void;
+  cancelModalTransform: () => void;
   setTransform: (transform: ModelTransform) => void;
+  commitTransform: (transform: ModelTransform) => void;
+  recordTransformSnapshot: (previousTransform: ModelTransform) => void;
+  undoTransform: () => void;
+  redoTransform: () => void;
   resetTransform: () => void;
   dismissError: () => void;
   dismissWarning: (index: number) => void;
@@ -75,6 +93,17 @@ function hasSupportedModelFile(files: File[]): boolean {
 
 function mergeWarnings(first: string[], second: string[]): string[] {
   return Array.from(new Set([...first, ...second]));
+}
+
+function pushBoundedHistory(
+  stack: readonly ModelTransform[],
+  entry: ModelTransform,
+): ModelTransform[] {
+  const next = [...stack, cloneTransform(entry)];
+  if (next.length > MAX_TRANSFORM_HISTORY) {
+    return next.slice(next.length - MAX_TRANSFORM_HISTORY);
+  }
+  return next;
 }
 
 async function defaultAnalyzeDocument(document: ModelDocument): Promise<MeshStatistics> {
@@ -147,7 +176,12 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
       autoRotateSpeed: 1.5,
       cameraResetVersion: 0,
       transformMode: 'off',
+      transformAxisLock: 'all',
+      isModalTransform: false,
+      modalTransformStart: null,
       transform: createIdentityTransform(),
+      transformHistory: [],
+      transformFuture: [],
       warnings: [],
       error: null,
 
@@ -200,6 +234,11 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
             isAnalyzing: true,
             transform: createIdentityTransform(),
             transformMode: 'off',
+            transformAxisLock: 'all',
+            isModalTransform: false,
+            modalTransformStart: null,
+            transformHistory: [],
+            transformFuture: [],
             warnings: mergeWarnings(preWarnings, nextDocument.warnings),
             error: null,
           });
@@ -246,6 +285,11 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
             isAnalyzing: true,
             transform: createIdentityTransform(),
             transformMode: 'off',
+            transformAxisLock: 'all',
+            isModalTransform: false,
+            modalTransformStart: null,
+            transformHistory: [],
+            transformFuture: [],
             warnings: nextDocument.warnings,
             error: null,
           });
@@ -263,6 +307,31 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
         }
       },
 
+      clearModel: () => {
+        activeRequestId += 1;
+        clearTextureSubscription();
+        const previousDocument = get().document;
+        if (previousDocument) {
+          previousDocument.dispose();
+        }
+        set({
+          status: 'idle',
+          document: null,
+          statistics: null,
+          isAnalyzing: false,
+          displayMode: 'material',
+          transformMode: 'off',
+          transformAxisLock: 'all',
+          isModalTransform: false,
+          modalTransformStart: null,
+          transform: createIdentityTransform(),
+          transformHistory: [],
+          transformFuture: [],
+          warnings: [],
+          error: null,
+        });
+      },
+
       resetSession: () => {
         activeRequestId += 1;
         clearTextureSubscription();
@@ -278,7 +347,12 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
           isAnalyzing: false,
           displayMode: 'material',
           transformMode: 'off',
+          transformAxisLock: 'all',
+          isModalTransform: false,
+          modalTransformStart: null,
           transform: createIdentityTransform(),
+          transformHistory: [],
+          transformFuture: [],
           warnings: [],
           error: null,
         });
@@ -299,11 +373,148 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
       requestCameraReset: () =>
         set((state) => ({ cameraResetVersion: state.cameraResetVersion + 1 })),
 
-      setTransformMode: (mode: TransformMode) => set({ transformMode: mode }),
+      setTransformMode: (mode: TransformMode) =>
+        set((state) => {
+          const restored =
+            state.isModalTransform && state.modalTransformStart
+              ? cloneTransform(state.modalTransformStart)
+              : state.transform;
+          return {
+            transform: restored,
+            transformMode: mode,
+            transformAxisLock: 'all',
+            isModalTransform: false,
+            modalTransformStart: null,
+          };
+        }),
+
+      setTransformAxisLock: (axisLock: TransformAxisLock) => set({ transformAxisLock: axisLock }),
+
+      startModalTransform: (mode: Exclude<TransformMode, 'off'>) =>
+        set((state) => {
+          const base =
+            state.isModalTransform && state.modalTransformStart
+              ? cloneTransform(state.modalTransformStart)
+              : cloneTransform(state.transform);
+          return {
+            transform: base,
+            transformMode: mode,
+            transformAxisLock: 'all',
+            isModalTransform: true,
+            modalTransformStart: base,
+          };
+        }),
+
+      confirmModalTransform: () =>
+        set((state) => {
+          if (!state.isModalTransform) {
+            return state;
+          }
+          const start = state.modalTransformStart;
+          const nextHistory =
+            start && !areTransformsEqual(start, state.transform)
+              ? pushBoundedHistory(state.transformHistory, start)
+              : state.transformHistory;
+          const nextFuture =
+            start && !areTransformsEqual(start, state.transform) ? [] : state.transformFuture;
+          return {
+            isModalTransform: false,
+            modalTransformStart: null,
+            transformAxisLock: 'all',
+            transformHistory: nextHistory,
+            transformFuture: nextFuture,
+          };
+        }),
+
+      cancelModalTransform: () =>
+        set((state) => {
+          if (state.isModalTransform && state.modalTransformStart) {
+            return {
+              transform: cloneTransform(state.modalTransformStart),
+              isModalTransform: false,
+              modalTransformStart: null,
+              transformAxisLock: 'all',
+              transformMode: 'off',
+            };
+          }
+          return {
+            transformMode: 'off',
+            transformAxisLock: 'all',
+            isModalTransform: false,
+            modalTransformStart: null,
+          };
+        }),
 
       setTransform: (transform: ModelTransform) => set({ transform }),
 
-      resetTransform: () => set({ transform: createIdentityTransform() }),
+      commitTransform: (nextTransform: ModelTransform) =>
+        set((state) => {
+          if (areTransformsEqual(state.transform, nextTransform)) {
+            return state;
+          }
+          return {
+            transform: cloneTransform(nextTransform),
+            transformHistory: pushBoundedHistory(state.transformHistory, state.transform),
+            transformFuture: [],
+          };
+        }),
+
+      recordTransformSnapshot: (previousTransform: ModelTransform) =>
+        set((state) => {
+          if (areTransformsEqual(previousTransform, state.transform)) {
+            return state;
+          }
+          return {
+            transformHistory: pushBoundedHistory(state.transformHistory, previousTransform),
+            transformFuture: [],
+          };
+        }),
+
+      undoTransform: () =>
+        set((state) => {
+          if (state.isModalTransform || state.transformHistory.length === 0) {
+            return state;
+          }
+          const previous = state.transformHistory[state.transformHistory.length - 1]!;
+          const nextHistory = state.transformHistory.slice(0, -1);
+          const nextFuture = pushBoundedHistory(state.transformFuture, state.transform);
+          return {
+            transform: cloneTransform(previous),
+            transformHistory: nextHistory,
+            transformFuture: nextFuture,
+          };
+        }),
+
+      redoTransform: () =>
+        set((state) => {
+          if (state.isModalTransform || state.transformFuture.length === 0) {
+            return state;
+          }
+          const next = state.transformFuture[state.transformFuture.length - 1]!;
+          const nextFuture = state.transformFuture.slice(0, -1);
+          const nextHistory = pushBoundedHistory(state.transformHistory, state.transform);
+          return {
+            transform: cloneTransform(next),
+            transformHistory: nextHistory,
+            transformFuture: nextFuture,
+          };
+        }),
+
+      resetTransform: () =>
+        set((state) => {
+          const identity = createIdentityTransform();
+          const changed = !areTransformsEqual(state.transform, identity);
+          return {
+            transform: identity,
+            transformAxisLock: 'all',
+            isModalTransform: false,
+            modalTransformStart: null,
+            transformHistory: changed
+              ? pushBoundedHistory(state.transformHistory, state.transform)
+              : state.transformHistory,
+            transformFuture: changed ? [] : state.transformFuture,
+          };
+        }),
 
       dismissError: () =>
         set((state) => ({
