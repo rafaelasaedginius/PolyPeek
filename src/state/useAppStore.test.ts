@@ -77,6 +77,10 @@ describe('useAppStore', () => {
 
     store.getState().setAutoRotateSpeed(3);
     expect(store.getState().autoRotateSpeed).toBe(3);
+
+    expect(store.getState().cameraResetVersion).toBe(0);
+    store.getState().requestCameraReset();
+    expect(store.getState().cameraResetVersion).toBe(1);
   });
 
   it('reports an error when opening files with no supported 3D model', async () => {

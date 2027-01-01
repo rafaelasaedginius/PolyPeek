@@ -1,5 +1,6 @@
 import { AppShell } from './ui';
+import { ViewerCanvas } from './viewer';
 
 export function App() {
-  return <AppShell />;
+  return <AppShell viewportSlot={<ViewerCanvas />} />;
 }

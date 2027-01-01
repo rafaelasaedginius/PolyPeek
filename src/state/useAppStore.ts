@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   LARGE_FILE_WARNING_BYTES,
+  LARGE_FILE_WARNING_MESSAGE,
   SUPPORTED_MODEL_EXTENSIONS,
   createIdentityTransform,
   type AppStatus,
@@ -10,6 +11,7 @@ import {
   type ModelTransform,
   type TransformMode,
 } from '../core';
+import { loadModel, loadSampleModel } from '../loaders';
 
 export interface AppStoreDependencies {
   loadFiles?: (files: File[]) => Promise<ModelDocument>;
@@ -25,6 +27,7 @@ export interface AppStoreState {
   isGridVisible: boolean;
   isAutoRotate: boolean;
   autoRotateSpeed: number;
+  cameraResetVersion: number;
   transformMode: TransformMode;
   transform: ModelTransform;
   warnings: string[];
@@ -39,6 +42,7 @@ export interface AppStoreState {
   toggleGrid: () => void;
   toggleAutoRotate: () => void;
   setAutoRotateSpeed: (speed: number) => void;
+  requestCameraReset: () => void;
   setTransformMode: (mode: TransformMode) => void;
   setTransform: (transform: ModelTransform) => void;
   resetTransform: () => void;
@@ -63,17 +67,9 @@ function mergeWarnings(first: string[], second: string[]): string[] {
   return Array.from(new Set([...first, ...second]));
 }
 
-async function defaultLoadFiles(): Promise<ModelDocument> {
-  throw new Error('Model loader is not available yet.');
-}
-
-async function defaultLoadSample(): Promise<ModelDocument> {
-  throw new Error('Sample model loader is not available yet.');
-}
-
 export function createAppStore(deps: AppStoreDependencies = {}) {
-  const loadFiles = deps.loadFiles ?? defaultLoadFiles;
-  const loadSample = deps.loadSample ?? defaultLoadSample;
+  const loadFiles = deps.loadFiles ?? loadModel;
+  const loadSample = deps.loadSample ?? loadSampleModel;
   let activeRequestId = 0;
 
   return create<AppStoreState>((set, get) => ({
@@ -85,6 +81,7 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
     isGridVisible: true,
     isAutoRotate: false,
     autoRotateSpeed: 1.5,
+    cameraResetVersion: 0,
     transformMode: 'off',
     transform: createIdentityTransform(),
     warnings: [],
@@ -108,9 +105,7 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
       const preWarnings: string[] = [];
       const totalSizeBytes = files.reduce((sum, file) => sum + file.size, 0);
       if (totalSizeBytes > LARGE_FILE_WARNING_BYTES) {
-        preWarnings.push(
-          'Total file size exceeds 50 MiB. Large models may take longer to load and impact performance.',
-        );
+        preWarnings.push(LARGE_FILE_WARNING_MESSAGE);
       }
 
       const requestId = ++activeRequestId;
@@ -223,6 +218,9 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
     toggleAutoRotate: () => set((state) => ({ isAutoRotate: !state.isAutoRotate })),
 
     setAutoRotateSpeed: (speed: number) => set({ autoRotateSpeed: speed }),
+
+    requestCameraReset: () =>
+      set((state) => ({ cameraResetVersion: state.cameraResetVersion + 1 })),
 
     setTransformMode: (mode: TransformMode) => set({ transformMode: mode }),
 

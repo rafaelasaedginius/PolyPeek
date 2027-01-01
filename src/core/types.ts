@@ -48,6 +48,9 @@ export interface ModelDocument {
 
 export const LARGE_FILE_WARNING_BYTES = 50 * 1024 * 1024;
 
+export const LARGE_FILE_WARNING_MESSAGE =
+  'Total file size exceeds 50 MiB. Large models may take longer to load and impact performance.';
+
 export const SUPPORTED_MODEL_EXTENSIONS = ['glb', 'fbx', 'obj'] as const;
 
 export const SUPPORTED_COMPANION_EXTENSIONS = ['mtl', 'png', 'jpg', 'jpeg'] as const;
