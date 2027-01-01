@@ -98,7 +98,7 @@ function createGlbFile(name: string, bytes: Uint8Array): File {
 
 describe('loadModel and GLB adapter', () => {
   it('loads a valid GLB file and returns a normalized ModelDocument', async () => {
-    const bytes = createMinimalTriangleGlb('PolyPeekUnitFixture');
+    const bytes = createMinimalTriangleGlb('PolyPryUnitFixture');
     const file = createGlbFile('triangle.GLB', bytes);
 
     const doc = await loadModel([file]);
@@ -110,7 +110,7 @@ describe('loadModel and GLB adapter', () => {
     });
     expect(doc.originalFaces).toBeNull();
     expect(doc.metadata).toEqual({
-      generator: 'PolyPeekUnitFixture',
+      generator: 'PolyPryUnitFixture',
       version: '2.0',
       upAxis: 'Y',
       units: 'm',
@@ -129,7 +129,7 @@ describe('loadModel and GLB adapter', () => {
   });
 
   it('loads the sample GLB model through loadSampleModel and surfaces fetch errors', async () => {
-    const bytes = createMinimalTriangleGlb('PolyPeek Sample Generator');
+    const bytes = createMinimalTriangleGlb('PolyPry Sample Generator');
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
     const fetchMock = vi
@@ -142,7 +142,7 @@ describe('loadModel and GLB adapter', () => {
       const doc = await loadSampleModel();
       expect(doc.file.name).toBe(SAMPLE_MODEL_FILENAME);
       expect(doc.file.format).toBe('glb');
-      expect(doc.metadata.generator).toBe('PolyPeek Sample Generator');
+      expect(doc.metadata.generator).toBe('PolyPry Sample Generator');
       doc.dispose();
 
       await expect(loadSampleModel()).rejects.toThrow(/404/);

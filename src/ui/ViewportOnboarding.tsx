@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore } from '../state';
 
-const ONBOARDING_STORAGE_KEY = 'polypeek_viewport_tutorial_seen';
+const ONBOARDING_STORAGE_KEY = 'polypry_viewport_tutorial_seen';
 
 interface TutorialStep {
   title: string;

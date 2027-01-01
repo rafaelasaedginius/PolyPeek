@@ -14,7 +14,7 @@ export interface SampleModelOption {
 export const SAMPLE_MODEL_OPTIONS: readonly SampleModelOption[] = [
   {
     id: 'glb',
-    label: 'PolyPeek Artifact',
+    label: 'PolyPry Artifact',
     format: 'glb',
     description: 'PBR metallic crystal & rings',
   },

@@ -55,12 +55,12 @@ export function HomePage({ onPickFiles }: HomePageProps) {
           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-accent/35 bg-surface/85 p-1.5 shadow-sm shadow-accent/15">
             <img
               src="/assets/logo.png"
-              alt="PolyPeek logo"
+              alt="PolyPry logo"
               className="h-full w-full object-contain"
             />
           </div>
           <span className="font-display text-xl font-normal tracking-wider text-ink">
-            PolyPeek
+            PolyPry
           </span>
         </div>
 

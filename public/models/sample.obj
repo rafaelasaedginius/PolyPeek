@@ -1,4 +1,4 @@
-# PolyPeek Sample Generator — Orbital Astrolabe
+# PolyPry Sample Generator — Orbital Astrolabe
 mtllib sample.mtl
 o ObservatoryPlinth
 v 1.3600 0.0000 0.0000
@@ -99,7 +99,7 @@ vn -0.00000 0.46108 0.88736
 vn 0.76847 0.46108 0.44368
 vn 0.00000 -1.00000 0.00000
 vn 0.00000 1.00000 0.00000
-usemtl PolyPeekCyan
+usemtl PolyPryCyan
 f 19/19/15 20/20/15 26/26/15 25/25/15
 f 20/20/16 21/21/16 27/27/16 26/26/16
 f 21/21/17 22/22/17 28/28/17 27/27/17
@@ -1409,7 +1409,7 @@ vn 0.18829 -0.81781 0.54381
 vn 0.91393 -0.14537 0.37894
 vn 0.71274 0.59861 0.36562
 vn 0.57211 -0.80297 0.16711
-usemtl PolyPeekCyan
+usemtl PolyPryCyan
 f 343/343/323 344/344/323 352/352/323 351/351/323
 f 351/351/324 352/352/324 360/360/324
 f 344/344/325 343/343/325 359/359/325

@@ -38,7 +38,7 @@ function createMinimalAsciiFbx(texturePath?: string): string {
 FBXHeaderExtension:  {
 	FBXHeaderVersion: 1003
 	FBXVersion: 7400
-	Creator: "PolyPeek FBX Test Exporter"
+	Creator: "PolyPry FBX Test Exporter"
 }
 GlobalSettings:  {
 	Version: 1000
@@ -143,7 +143,7 @@ describe('FBX loader', () => {
       sizeBytes: fbxFile.size,
     });
     expect(doc.metadata).toEqual({
-      generator: 'PolyPeek FBX Test Exporter',
+      generator: 'PolyPry FBX Test Exporter',
       version: '7.4',
       upAxis: 'Y',
       units: 'cm',

@@ -17,19 +17,19 @@ export function Header({ onPickFiles }: HeaderProps) {
         <button
           type="button"
           onClick={resetSession}
-          aria-label="Back to PolyPeek home"
+          aria-label="Back to PolyPry home"
           className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-1.5 text-left transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-surface-raised p-1">
             <img
               src="/assets/logo.png"
-              alt="PolyPeek logo"
+              alt="PolyPry logo"
               className="h-full w-full object-contain"
             />
           </div>
           <div className="flex min-w-0 items-baseline gap-2.5">
             <span className="font-display text-lg font-normal tracking-wider text-ink">
-              PolyPeek
+              PolyPry
             </span>
             <span className="hidden text-xs text-ink-subtle sm:inline">Drop, spin, inspect.</span>
           </div>

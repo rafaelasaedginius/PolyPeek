@@ -93,7 +93,7 @@ function createSolidOverrideMaterial(): {
 } {
   const matcap = createNeutralClayMatcapTexture();
   const material = new MeshMatcapMaterial({
-    name: 'PolyPeekSolidOverride',
+    name: 'PolyPrySolidOverride',
     matcap,
     side: DoubleSide,
     polygonOffset: true,
@@ -106,7 +106,7 @@ function createSolidOverrideMaterial(): {
 
 function createWireframeSurfaceMaterial(): MeshBasicMaterial {
   const material = new MeshBasicMaterial({
-    name: 'PolyPeekWireframeSurfaceOverride',
+    name: 'PolyPryWireframeSurfaceOverride',
     colorWrite: false,
     depthWrite: false,
   });
@@ -116,7 +116,7 @@ function createWireframeSurfaceMaterial(): MeshBasicMaterial {
 
 function createWireframeLineMaterial(): LineBasicMaterial {
   const material = new LineBasicMaterial({
-    name: 'PolyPeekWireframeLineOverride',
+    name: 'PolyPryWireframeLineOverride',
     color: '#72b5cf',
     transparent: true,
     opacity: 0.9,
@@ -129,7 +129,7 @@ function createWireframeLineMaterial(): LineBasicMaterial {
 
 function createTopologyLineMaterial(): LineBasicMaterial {
   const material = new LineBasicMaterial({
-    name: 'PolyPeekTopologyLineOverride',
+    name: 'PolyPryTopologyLineOverride',
     color: '#0e202b',
     transparent: true,
     opacity: 0.92,

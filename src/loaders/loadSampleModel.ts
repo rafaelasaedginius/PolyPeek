@@ -1,7 +1,7 @@
 import type { ModelDocument, SampleModelId } from '../core';
 import { loadModel } from './loadModel';
 
-export const SAMPLE_MODEL_FILENAME = 'polypeek-sample.glb';
+export const SAMPLE_MODEL_FILENAME = 'polypry-sample.glb';
 
 interface SampleAssetEntry {
   urlPath: string;
@@ -20,7 +20,7 @@ const SAMPLE_ASSET_MANIFEST: Record<SampleModelId, readonly SampleAssetEntry[]> 
   obj: [
     {
       urlPath: 'models/sample.obj',
-      fileName: 'polypeek-sample.obj',
+      fileName: 'polypry-sample.obj',
       mimeType: 'text/plain',
     },
     {
@@ -32,7 +32,7 @@ const SAMPLE_ASSET_MANIFEST: Record<SampleModelId, readonly SampleAssetEntry[]> 
   fbx: [
     {
       urlPath: 'models/sample.fbx',
-      fileName: 'polypeek-sample.fbx',
+      fileName: 'polypry-sample.fbx',
       mimeType: 'application/octet-stream',
     },
   ],

@@ -17,14 +17,14 @@ export function HeroTitleFrame({ children }: HeroTitleFrameProps) {
           className="h-52 w-84 opacity-55 sm:h-60 sm:w-96"
         >
           <defs>
-            <radialGradient id="polyPeekEmblemGlow" cx="50%" cy="50%" r="50%">
+            <radialGradient id="polyPryEmblemGlow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#579eba" stopOpacity="0.22" />
               <stop offset="62%" stopColor="#579eba" stopOpacity="0.06" />
               <stop offset="100%" stopColor="#579eba" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <ellipse cx="180" cy="110" rx="140" ry="84" fill="url(#polyPeekEmblemGlow)" />
+          <ellipse cx="180" cy="110" rx="140" ry="84" fill="url(#polyPryEmblemGlow)" />
 
           <g transform="translate(180 110)">
             <g transform="scale(1 0.52) rotate(-14)">

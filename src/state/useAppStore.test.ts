@@ -194,7 +194,7 @@ describe('useAppStore', () => {
   });
 
   it('passes selected sample format id through openSampleModel', async () => {
-    const objSample = createFakeDocument('polypeek-sample.obj');
+    const objSample = createFakeDocument('polypry-sample.obj');
     const loadSample = vi.fn().mockResolvedValue(objSample.doc);
     const store = createAppStore({ loadSample });
 
