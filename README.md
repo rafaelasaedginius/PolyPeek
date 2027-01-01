@@ -173,4 +173,6 @@ npx wrangler deploy
 
 ## License
 
-This project is intended to be open for reuse as a template and learning resource. See the repository's `LICENSE` file for licensing details.
+Licensed under the **[MIT License](./LICENSE)** © 2027 Rafael Asa Edginius Krisdina.
+
+You are free to use, modify, distribute, and build upon PolyPry as a template for personal or commercial projects, or as a learning reference—just keep the original copyright and license notice intact.
