@@ -28,12 +28,12 @@ export function CameraRig({
 
   useEffect(() => {
     const activeFrame = frameRef.current;
+    camera.up.set(0, 0, 1);
     camera.position.set(
       activeFrame.position[0],
       activeFrame.position[1],
       activeFrame.position[2],
     );
-    camera.up.set(0, 1, 0);
 
     if (camera instanceof PerspectiveCamera) {
       camera.near = activeFrame.near;

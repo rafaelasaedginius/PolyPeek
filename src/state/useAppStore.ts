@@ -7,21 +7,30 @@ import {
   type AppStatus,
   type AppView,
   type DisplayMode,
+  type MeshStatistics,
   type ModelDocument,
   type ModelTransform,
   type TransformMode,
 } from '../core';
 import { loadModel, loadSampleModel } from '../loaders';
+import {
+  extractAnalysisInput,
+  subscribePendingTextureLoads,
+} from './extractAnalysisInput';
+import { runMeshAnalysis } from './runMeshAnalysis';
 
 export interface AppStoreDependencies {
   loadFiles?: (files: File[]) => Promise<ModelDocument>;
   loadSample?: () => Promise<ModelDocument>;
+  analyzeDocument?: (document: ModelDocument) => Promise<MeshStatistics>;
 }
 
 export interface AppStoreState {
   activeView: AppView;
   status: AppStatus;
   document: ModelDocument | null;
+  statistics: MeshStatistics | null;
+  isAnalyzing: boolean;
   displayMode: DisplayMode;
   isPanelOpen: boolean;
   isGridVisible: boolean;
@@ -67,178 +76,246 @@ function mergeWarnings(first: string[], second: string[]): string[] {
   return Array.from(new Set([...first, ...second]));
 }
 
+async function defaultAnalyzeDocument(document: ModelDocument): Promise<MeshStatistics> {
+  const input = extractAnalysisInput(document);
+  return runMeshAnalysis(input);
+}
+
 export function createAppStore(deps: AppStoreDependencies = {}) {
   const loadFiles = deps.loadFiles ?? loadModel;
   const loadSample = deps.loadSample ?? loadSampleModel;
+  const analyzeDocument = deps.analyzeDocument ?? defaultAnalyzeDocument;
   let activeRequestId = 0;
+  let unsubscribeTextures: (() => void) | null = null;
 
-  return create<AppStoreState>((set, get) => ({
-    activeView: 'home',
-    status: 'idle',
-    document: null,
-    displayMode: 'material',
-    isPanelOpen: true,
-    isGridVisible: true,
-    isAutoRotate: false,
-    autoRotateSpeed: 1.5,
-    cameraResetVersion: 0,
-    transformMode: 'off',
-    transform: createIdentityTransform(),
-    warnings: [],
-    error: null,
+  const clearTextureSubscription = () => {
+    unsubscribeTextures?.();
+    unsubscribeTextures = null;
+  };
 
-    enterViewer: () => set({ activeView: 'viewer', error: null }),
-
-    openFiles: async (files: File[]) => {
-      if (files.length === 0) {
-        return;
-      }
-
-      if (!hasSupportedModelFile(files)) {
-        set({
-          status: 'error',
-          error: 'No supported 3D model found. Please choose a GLB, FBX, or OBJ file.',
+  return create<AppStoreState>((set, get) => {
+    const startDocumentAnalysis = (doc: ModelDocument, requestId: number) => {
+      clearTextureSubscription();
+      unsubscribeTextures = subscribePendingTextureLoads(doc.object, (textures) => {
+        if (requestId !== activeRequestId) {
+          return;
+        }
+        set((state) => {
+          if (!state.statistics) {
+            return state;
+          }
+          return {
+            statistics: {
+              ...state.statistics,
+              textures,
+            },
+          };
         });
-        return;
-      }
-
-      const preWarnings: string[] = [];
-      const totalSizeBytes = files.reduce((sum, file) => sum + file.size, 0);
-      if (totalSizeBytes > LARGE_FILE_WARNING_BYTES) {
-        preWarnings.push(LARGE_FILE_WARNING_MESSAGE);
-      }
-
-      const requestId = ++activeRequestId;
-      set({
-        activeView: 'viewer',
-        status: 'loading',
-        error: null,
-        warnings: preWarnings,
       });
 
-      try {
-        const nextDocument = await loadFiles(files);
-        if (requestId !== activeRequestId) {
-          nextDocument.dispose();
+      void analyzeDocument(doc)
+        .then((statistics) => {
+          if (requestId !== activeRequestId) {
+            return;
+          }
+          set({
+            statistics,
+            isAnalyzing: false,
+          });
+        })
+        .catch(() => {
+          if (requestId !== activeRequestId) {
+            return;
+          }
+          set({
+            isAnalyzing: false,
+          });
+        });
+    };
+
+    return {
+      activeView: 'home',
+      status: 'idle',
+      document: null,
+      statistics: null,
+      isAnalyzing: false,
+      displayMode: 'material',
+      isPanelOpen: true,
+      isGridVisible: true,
+      isAutoRotate: false,
+      autoRotateSpeed: 1.5,
+      cameraResetVersion: 0,
+      transformMode: 'off',
+      transform: createIdentityTransform(),
+      warnings: [],
+      error: null,
+
+      enterViewer: () => set({ activeView: 'viewer', error: null }),
+
+      openFiles: async (files: File[]) => {
+        if (files.length === 0) {
           return;
         }
 
+        if (!hasSupportedModelFile(files)) {
+          set({
+            status: 'error',
+            error: 'No supported 3D model found. Please choose a GLB, FBX, or OBJ file.',
+          });
+          return;
+        }
+
+        const preWarnings: string[] = [];
+        const totalSizeBytes = files.reduce((sum, file) => sum + file.size, 0);
+        if (totalSizeBytes > LARGE_FILE_WARNING_BYTES) {
+          preWarnings.push(LARGE_FILE_WARNING_MESSAGE);
+        }
+
+        const requestId = ++activeRequestId;
+        clearTextureSubscription();
+        set({
+          activeView: 'viewer',
+          status: 'loading',
+          error: null,
+          warnings: preWarnings,
+        });
+
+        try {
+          const nextDocument = await loadFiles(files);
+          if (requestId !== activeRequestId) {
+            nextDocument.dispose();
+            return;
+          }
+
+          const previousDocument = get().document;
+          if (previousDocument) {
+            previousDocument.dispose();
+          }
+
+          set({
+            status: 'ready',
+            document: nextDocument,
+            statistics: null,
+            isAnalyzing: true,
+            transform: createIdentityTransform(),
+            transformMode: 'off',
+            warnings: mergeWarnings(preWarnings, nextDocument.warnings),
+            error: null,
+          });
+
+          startDocumentAnalysis(nextDocument, requestId);
+        } catch (err) {
+          if (requestId !== activeRequestId) {
+            return;
+          }
+          const message = err instanceof Error ? err.message : 'Failed to load model.';
+          set({
+            status: 'error',
+            error: message,
+          });
+        }
+      },
+
+      openSampleModel: async () => {
+        const requestId = ++activeRequestId;
+        clearTextureSubscription();
+        set({
+          activeView: 'viewer',
+          status: 'loading',
+          error: null,
+          warnings: [],
+        });
+
+        try {
+          const nextDocument = await loadSample();
+          if (requestId !== activeRequestId) {
+            nextDocument.dispose();
+            return;
+          }
+
+          const previousDocument = get().document;
+          if (previousDocument) {
+            previousDocument.dispose();
+          }
+
+          set({
+            status: 'ready',
+            document: nextDocument,
+            statistics: null,
+            isAnalyzing: true,
+            transform: createIdentityTransform(),
+            transformMode: 'off',
+            warnings: nextDocument.warnings,
+            error: null,
+          });
+
+          startDocumentAnalysis(nextDocument, requestId);
+        } catch (err) {
+          if (requestId !== activeRequestId) {
+            return;
+          }
+          const message = err instanceof Error ? err.message : 'Failed to load sample model.';
+          set({
+            status: 'error',
+            error: message,
+          });
+        }
+      },
+
+      resetSession: () => {
+        activeRequestId += 1;
+        clearTextureSubscription();
         const previousDocument = get().document;
         if (previousDocument) {
           previousDocument.dispose();
         }
-
         set({
-          status: 'ready',
-          document: nextDocument,
-          transform: createIdentityTransform(),
+          activeView: 'home',
+          status: 'idle',
+          document: null,
+          statistics: null,
+          isAnalyzing: false,
+          displayMode: 'material',
           transformMode: 'off',
-          warnings: mergeWarnings(preWarnings, nextDocument.warnings),
+          transform: createIdentityTransform(),
+          warnings: [],
           error: null,
         });
-      } catch (err) {
-        if (requestId !== activeRequestId) {
-          return;
-        }
-        const message = err instanceof Error ? err.message : 'Failed to load model.';
-        set({
-          status: 'error',
-          error: message,
-        });
-      }
-    },
+      },
 
-    openSampleModel: async () => {
-      const requestId = ++activeRequestId;
-      set({
-        activeView: 'viewer',
-        status: 'loading',
-        error: null,
-        warnings: [],
-      });
+      togglePanel: () => set((state) => ({ isPanelOpen: !state.isPanelOpen })),
 
-      try {
-        const nextDocument = await loadSample();
-        if (requestId !== activeRequestId) {
-          nextDocument.dispose();
-          return;
-        }
+      setPanelOpen: (open: boolean) => set({ isPanelOpen: open }),
 
-        const previousDocument = get().document;
-        if (previousDocument) {
-          previousDocument.dispose();
-        }
+      setDisplayMode: (mode: DisplayMode) => set({ displayMode: mode }),
 
-        set({
-          status: 'ready',
-          document: nextDocument,
-          transform: createIdentityTransform(),
-          transformMode: 'off',
-          warnings: nextDocument.warnings,
+      toggleGrid: () => set((state) => ({ isGridVisible: !state.isGridVisible })),
+
+      toggleAutoRotate: () => set((state) => ({ isAutoRotate: !state.isAutoRotate })),
+
+      setAutoRotateSpeed: (speed: number) => set({ autoRotateSpeed: speed }),
+
+      requestCameraReset: () =>
+        set((state) => ({ cameraResetVersion: state.cameraResetVersion + 1 })),
+
+      setTransformMode: (mode: TransformMode) => set({ transformMode: mode }),
+
+      setTransform: (transform: ModelTransform) => set({ transform }),
+
+      resetTransform: () => set({ transform: createIdentityTransform() }),
+
+      dismissError: () =>
+        set((state) => ({
           error: null,
-        });
-      } catch (err) {
-        if (requestId !== activeRequestId) {
-          return;
-        }
-        const message = err instanceof Error ? err.message : 'Failed to load sample model.';
-        set({
-          status: 'error',
-          error: message,
-        });
-      }
-    },
+          status: state.document ? 'ready' : 'idle',
+        })),
 
-    resetSession: () => {
-      activeRequestId += 1;
-      const previousDocument = get().document;
-      if (previousDocument) {
-        previousDocument.dispose();
-      }
-      set({
-        activeView: 'home',
-        status: 'idle',
-        document: null,
-        displayMode: 'material',
-        transformMode: 'off',
-        transform: createIdentityTransform(),
-        warnings: [],
-        error: null,
-      });
-    },
-
-    togglePanel: () => set((state) => ({ isPanelOpen: !state.isPanelOpen })),
-
-    setPanelOpen: (open: boolean) => set({ isPanelOpen: open }),
-
-    setDisplayMode: (mode: DisplayMode) => set({ displayMode: mode }),
-
-    toggleGrid: () => set((state) => ({ isGridVisible: !state.isGridVisible })),
-
-    toggleAutoRotate: () => set((state) => ({ isAutoRotate: !state.isAutoRotate })),
-
-    setAutoRotateSpeed: (speed: number) => set({ autoRotateSpeed: speed }),
-
-    requestCameraReset: () =>
-      set((state) => ({ cameraResetVersion: state.cameraResetVersion + 1 })),
-
-    setTransformMode: (mode: TransformMode) => set({ transformMode: mode }),
-
-    setTransform: (transform: ModelTransform) => set({ transform }),
-
-    resetTransform: () => set({ transform: createIdentityTransform() }),
-
-    dismissError: () =>
-      set((state) => ({
-        error: null,
-        status: state.document ? 'ready' : 'idle',
-      })),
-
-    dismissWarning: (index: number) =>
-      set((state) => ({
-        warnings: state.warnings.filter((_, i) => i !== index),
-      })),
-  }));
+      dismissWarning: (index: number) =>
+        set((state) => ({
+          warnings: state.warnings.filter((_, i) => i !== index),
+        })),
+    };
+  });
 }
 
 export const useAppStore = createAppStore();

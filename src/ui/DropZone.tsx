@@ -60,7 +60,7 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="relative flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_30%,rgba(87,158,186,0.11),transparent_56%),linear-gradient(180deg,#0b0d0e_0%,#090a0b_100%)]"
+      className="relative flex h-full w-full flex-1 items-center justify-center overflow-hidden bg-[#2d3339]"
     >
       {children}
 

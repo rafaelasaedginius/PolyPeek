@@ -160,4 +160,36 @@ describe('useAppStore', () => {
     expect(store.getState().status).toBe('error');
     expect(store.getState().error).toBe('Corrupted binary header');
   });
+
+  it('populates mesh statistics asynchronously after loading a model and clears them on reset', async () => {
+    const loaded = createFakeDocument('cube.glb');
+    const store = createAppStore({
+      loadFiles: async () => loaded.doc,
+      analyzeDocument: async () => ({
+        meshCount: 1,
+        vertexCount: 8,
+        edgeCount: 12,
+        triangleCount: 0,
+        quadCount: 6,
+        ngonCount: 0,
+        materialCount: 1,
+        textures: [],
+        uvSets: ['UV0'],
+        animationCount: 0,
+        boneCount: 0,
+        boundingBox: { width: 2, height: 2, depth: 2 },
+      }),
+    });
+
+    await store.getState().openFiles([createFakeFile('cube.glb')]);
+    await Promise.resolve();
+
+    expect(store.getState().isAnalyzing).toBe(false);
+    expect(store.getState().statistics?.quadCount).toBe(6);
+    expect(store.getState().statistics?.edgeCount).toBe(12);
+
+    store.getState().resetSession();
+    expect(store.getState().statistics).toBeNull();
+    expect(store.getState().isAnalyzing).toBe(false);
+  });
 });

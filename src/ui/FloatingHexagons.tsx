@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 
 interface HexShard {
   id: string;
@@ -13,6 +13,7 @@ interface HexShard {
   animation: 'animate-hex-a' | 'animate-hex-b' | 'animate-hex-c';
   duration: string;
   delay: string;
+  depth: number;
   hideOnMobile?: boolean;
 }
 
@@ -25,10 +26,11 @@ const HEX_SHARDS: HexShard[] = [
     strokeWidth: 2.6,
     stroke: '#579eba',
     fill: 'rgba(87, 158, 186, 0.05)',
-    opacity: 0.4,
+    opacity: 0.42,
     animation: 'animate-hex-a',
-    duration: '14s',
+    duration: '7.2s',
     delay: '-2s',
+    depth: 18,
   },
   {
     id: 'tl-tiny',
@@ -37,10 +39,11 @@ const HEX_SHARDS: HexShard[] = [
     size: 32,
     strokeWidth: 0.9,
     stroke: '#72b5cf',
-    opacity: 0.48,
+    opacity: 0.5,
     animation: 'animate-hex-b',
-    duration: '11s',
-    delay: '-6s',
+    duration: '5.8s',
+    delay: '-4s',
+    depth: 10,
     hideOnMobile: true,
   },
   {
@@ -51,10 +54,11 @@ const HEX_SHARDS: HexShard[] = [
     strokeWidth: 1.5,
     stroke: '#3f7f99',
     dashed: true,
-    opacity: 0.38,
+    opacity: 0.4,
     animation: 'animate-hex-c',
-    duration: '17s',
-    delay: '-4s',
+    duration: '8.8s',
+    delay: '-3s',
+    depth: 14,
   },
   {
     id: 'bl-bold',
@@ -64,10 +68,11 @@ const HEX_SHARDS: HexShard[] = [
     strokeWidth: 3.1,
     stroke: '#579eba',
     fill: 'rgba(87, 158, 186, 0.04)',
-    opacity: 0.34,
+    opacity: 0.36,
     animation: 'animate-hex-b',
-    duration: '15s',
-    delay: '-9s',
+    duration: '7.6s',
+    delay: '-5s',
+    depth: 20,
   },
   {
     id: 'bl-small',
@@ -76,10 +81,11 @@ const HEX_SHARDS: HexShard[] = [
     size: 36,
     strokeWidth: 1.1,
     stroke: '#5d7b89',
-    opacity: 0.42,
+    opacity: 0.44,
     animation: 'animate-hex-a',
-    duration: '12s',
-    delay: '-3s',
+    duration: '6.4s',
+    delay: '-2.5s',
+    depth: 12,
     hideOnMobile: true,
   },
   {
@@ -89,10 +95,11 @@ const HEX_SHARDS: HexShard[] = [
     size: 40,
     strokeWidth: 0.85,
     stroke: '#89c2d9',
-    opacity: 0.32,
+    opacity: 0.36,
     animation: 'animate-hex-c',
-    duration: '16s',
-    delay: '-7s',
+    duration: '8.2s',
+    delay: '-4.5s',
+    depth: 9,
     hideOnMobile: true,
   },
   {
@@ -103,10 +110,11 @@ const HEX_SHARDS: HexShard[] = [
     strokeWidth: 2.9,
     stroke: '#579eba',
     fill: 'rgba(87, 158, 186, 0.045)',
-    opacity: 0.38,
+    opacity: 0.4,
     animation: 'animate-hex-b',
-    duration: '13s',
-    delay: '-5s',
+    duration: '6.8s',
+    delay: '-3.5s',
+    depth: 18,
   },
   {
     id: 'mr-small',
@@ -115,10 +123,11 @@ const HEX_SHARDS: HexShard[] = [
     size: 44,
     strokeWidth: 1.3,
     stroke: '#72b5cf',
-    opacity: 0.42,
+    opacity: 0.44,
     animation: 'animate-hex-a',
-    duration: '12s',
+    duration: '6.2s',
     delay: '-1s',
+    depth: 14,
   },
   {
     id: 'mr-thin',
@@ -128,10 +137,11 @@ const HEX_SHARDS: HexShard[] = [
     strokeWidth: 0.8,
     stroke: '#579eba',
     dashed: true,
-    opacity: 0.36,
+    opacity: 0.38,
     animation: 'animate-hex-c',
-    duration: '18s',
-    delay: '-10s',
+    duration: '9.2s',
+    delay: '-6s',
+    depth: 11,
     hideOnMobile: true,
   },
   {
@@ -141,10 +151,11 @@ const HEX_SHARDS: HexShard[] = [
     size: 52,
     strokeWidth: 2.2,
     stroke: '#3f7f99',
-    opacity: 0.38,
+    opacity: 0.4,
     animation: 'animate-hex-a',
-    duration: '15s',
-    delay: '-8s',
+    duration: '7.5s',
+    delay: '-4.2s',
+    depth: 16,
   },
   {
     id: 'bc-tiny',
@@ -153,45 +164,117 @@ const HEX_SHARDS: HexShard[] = [
     size: 28,
     strokeWidth: 1.8,
     stroke: '#72b5cf',
-    opacity: 0.4,
+    opacity: 0.42,
     animation: 'animate-hex-b',
-    duration: '10s',
-    delay: '-4s',
+    duration: '5.5s',
+    delay: '-2.2s',
+    depth: 10,
     hideOnMobile: true,
   },
 ];
 
 export function FloatingHexagons() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+
+    let rafId = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.08;
+      currentY += (targetY - currentY) * 0.08;
+      container.style.setProperty('--hex-px', currentX.toFixed(4));
+      container.style.setProperty('--hex-py', currentY.toFixed(4));
+
+      if (Math.abs(targetX - currentX) > 0.001 || Math.abs(targetY - currentY) > 0.001) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      const width = window.innerWidth || 1;
+      const height = window.innerHeight || 1;
+      targetX = (event.clientX / width - 0.5) * 2;
+      targetY = (event.clientY / height - 0.5) * 2;
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handlePointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerleave', handlePointerLeave);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerleave', handlePointerLeave);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, []);
+
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div
+      ref={containerRef}
+      style={{ '--hex-px': '0', '--hex-py': '0' } as CSSProperties}
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
       {HEX_SHARDS.map((shard) => {
-        const style = {
+        const wrapperStyle = {
           top: shard.top,
           left: shard.left,
+          transform: `translate3d(calc(var(--hex-px, 0) * ${shard.depth}px), calc(var(--hex-py, 0) * ${shard.depth}px), 0)`,
+        } as CSSProperties;
+
+        const svgStyle = {
           opacity: shard.opacity,
           '--hex-duration': shard.duration,
           '--hex-delay': shard.delay,
         } as CSSProperties;
 
         return (
-          <svg
+          <div
             key={shard.id}
-            width={shard.size}
-            height={shard.size}
-            viewBox="0 0 100 100"
-            fill="none"
-            style={style}
-            className={`absolute ${shard.animation} ${shard.hideOnMobile ? 'hidden sm:block' : ''}`}
+            style={wrapperStyle}
+            className={`absolute will-change-transform ${shard.hideOnMobile ? 'hidden sm:block' : ''}`}
           >
-            <polygon
-              points="50,6 88,28 88,72 50,94 12,72 12,28"
-              stroke={shard.stroke}
-              strokeWidth={shard.strokeWidth}
-              strokeLinejoin="round"
-              strokeDasharray={shard.dashed ? '6 5' : undefined}
-              fill={shard.fill ?? 'none'}
-            />
-          </svg>
+            <svg
+              width={shard.size}
+              height={shard.size}
+              viewBox="0 0 100 100"
+              fill="none"
+              style={svgStyle}
+              className={shard.animation}
+            >
+              <polygon
+                points="50,6 88,28 88,72 50,94 12,72 12,28"
+                stroke={shard.stroke}
+                strokeWidth={shard.strokeWidth}
+                strokeLinejoin="round"
+                strokeDasharray={shard.dashed ? '6 5' : undefined}
+                fill={shard.fill ?? 'none'}
+              />
+            </svg>
+          </div>
         );
       })}
     </div>

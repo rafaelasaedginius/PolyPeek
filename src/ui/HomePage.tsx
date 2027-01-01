@@ -1,5 +1,6 @@
 import { useAppStore } from '../state';
 import { FloatingHexagons } from './FloatingHexagons';
+import { HeroTitleFrame } from './HeroTitleFrame';
 
 interface HomePageProps {
   onPickFiles: () => void;
@@ -101,21 +102,23 @@ export function HomePage({ onPickFiles }: HomePageProps) {
       </header>
 
       <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col items-center justify-center px-4 pb-6 text-center sm:px-6">
-        <div className="inline-flex items-center gap-2 rounded-full border border-border-strong/80 bg-surface/85 px-3.5 py-1 text-xs text-ink-muted shadow-sm backdrop-blur-md">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-          <span>Client-side 3D model inspector</span>
-        </div>
+        <HeroTitleFrame>
+          <div className="inline-flex items-center gap-2 rounded-full border border-border-strong/80 bg-surface/85 px-3.5 py-1 text-xs text-ink-muted shadow-sm backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+            <span>Client-side 3D model inspector</span>
+          </div>
 
-        <h1 className="mt-4 font-display text-4xl font-normal tracking-wider text-ink sm:text-5xl lg:text-6xl">
-          Drop, spin, <span className="text-accent">inspect.</span>
-        </h1>
+          <h1 className="mt-3.5 font-display text-4xl font-normal tracking-wider text-ink sm:text-5xl lg:text-6xl">
+            Drop, spin, <span className="animate-inspect-shimmer">inspect.</span>
+          </h1>
 
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
-          Inspect GLB, FBX, and OBJ models directly in your browser with material modes, quad &amp;
-          n-gon topology, and live mesh statistics.
-        </p>
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
+            Inspect GLB, FBX, and OBJ models directly in your browser with material modes, quad
+            &amp; n-gon topology, and live mesh statistics.
+          </p>
+        </HeroTitleFrame>
 
-        <div className="mt-5 flex w-full max-w-md flex-col items-center justify-center gap-2.5 sm:w-auto sm:max-w-none sm:flex-row">
+        <div className="mt-4 flex w-full max-w-md flex-col items-center justify-center gap-2.5 sm:w-auto sm:max-w-none sm:flex-row">
           <button
             type="button"
             onClick={onPickFiles}

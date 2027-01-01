@@ -1,11 +1,13 @@
 import {
   BoxGeometry,
   Color,
+  DataTexture,
   Group,
   LineSegments,
   Material,
   Mesh,
   MeshBasicMaterial,
+  MeshMatcapMaterial,
   MeshStandardMaterial,
   Texture,
 } from 'three';
@@ -42,7 +44,7 @@ function createSampleScene() {
 }
 
 describe('createDisplayModeController', () => {
-  it('switches to solid and wireframe without mutating original materials or textures', () => {
+  it('switches to unlit MatCap solid and wireframe without mutating original materials or textures', () => {
     const { root, meshA, meshB, standardMat, texture, multiMatArray, subMat1, subMat2 } =
       createSampleScene();
     const controller = createDisplayModeController(root);
@@ -51,8 +53,8 @@ describe('createDisplayModeController', () => {
 
     expect(meshA.material).not.toBe(standardMat);
     expect(meshB.material).not.toBe(multiMatArray);
-    expect(meshA.material).toBeInstanceOf(MeshStandardMaterial);
-    expect((meshA.material as MeshStandardMaterial).wireframe).toBe(false);
+    expect(meshA.material).toBeInstanceOf(MeshMatcapMaterial);
+    expect((meshA.material as MeshMatcapMaterial).matcap).toBeInstanceOf(DataTexture);
     expect(standardMat.color.getHexString()).toBe('ff5522');
     expect(standardMat.map).toBe(texture);
     expect(standardMat.wireframe).toBe(false);
@@ -69,8 +71,8 @@ describe('createDisplayModeController', () => {
 
     controller.apply('topology');
 
-    expect(meshA.material).toBeInstanceOf(MeshStandardMaterial);
-    expect((meshA.material as MeshStandardMaterial).wireframe).toBe(false);
+    expect(meshA.material).toBeInstanceOf(MeshMatcapMaterial);
+    expect((meshA.material as MeshMatcapMaterial).matcap).toBeInstanceOf(DataTexture);
     expect(standardMat.wireframe).toBe(false);
 
     controller.apply('material');
@@ -83,7 +85,7 @@ describe('createDisplayModeController', () => {
     controller.dispose();
   });
 
-  it('restores original materials and disposes only override materials on controller.dispose()', () => {
+  it('restores original materials and disposes only override materials and MatCap texture on dispose', () => {
     const { root, meshA, meshB, standardMat, multiMatArray, subMat1, subMat2 } =
       createSampleScene();
     const origDisposeSpy = vi.spyOn(standardMat, 'dispose');
@@ -92,8 +94,9 @@ describe('createDisplayModeController', () => {
 
     const controller = createDisplayModeController(root);
     controller.apply('solid');
-    const solidOverride = meshA.material as MeshStandardMaterial;
+    const solidOverride = meshA.material as MeshMatcapMaterial;
     const solidDisposeSpy = vi.spyOn(solidOverride, 'dispose');
+    const matcapDisposeSpy = vi.spyOn(solidOverride.matcap!, 'dispose');
 
     controller.apply('wireframe');
     const wireframeOverride = meshA.material as MeshBasicMaterial;
@@ -104,6 +107,7 @@ describe('createDisplayModeController', () => {
     expect(meshA.material).toBe(standardMat);
     expect(meshB.material).toBe(multiMatArray);
     expect(solidDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(matcapDisposeSpy).toHaveBeenCalledTimes(1);
     expect(wireframeDisposeSpy).toHaveBeenCalledTimes(1);
     expect(origDisposeSpy).not.toHaveBeenCalled();
     expect(sub1DisposeSpy).not.toHaveBeenCalled();
@@ -115,7 +119,7 @@ describe('createDisplayModeController', () => {
     const controller = createDisplayModeController(root);
 
     controller.apply('solid');
-    const firstSolid = meshA.material as MeshStandardMaterial;
+    const firstSolid = meshA.material as MeshMatcapMaterial;
     expect(meshB.material).toBe(firstSolid);
     expect(firstSolid.userData['isDisplayModeOverride']).toBe(true);
 
@@ -126,13 +130,13 @@ describe('createDisplayModeController', () => {
     controller.dispose();
   });
 
-  it('renders solid shading plus visible topology edge LineSegments overlay in topology mode and hides/disposes it cleanly', () => {
+  it('renders unlit MatCap solid plus visible topology edge LineSegments overlay in topology mode and hides/disposes it cleanly', () => {
     const { root, meshA, standardMat } = createSampleScene();
     const controller = createDisplayModeController(root, null);
 
     controller.apply('topology');
 
-    expect(meshA.material).toBeInstanceOf(MeshStandardMaterial);
+    expect(meshA.material).toBeInstanceOf(MeshMatcapMaterial);
     expect(meshA.material).not.toBe(standardMat);
 
     const overlays: LineSegments[] = [];

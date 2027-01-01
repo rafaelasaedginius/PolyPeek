@@ -13,20 +13,21 @@ export function FloorGrid({ visible, frame }: FloorGridProps) {
   }
 
   const fadeDistance = Math.max(frame.distance * 4.5, 18);
-  const yOffset = frame.minY - Math.max(frame.radius * 0.0015, 0.001);
+  const zOffset = frame.minZ - Math.max(frame.radius * 0.0015, 0.001);
 
   return (
     <Grid
-      position={[frame.target[0], yOffset, frame.target[2]]}
+      position={[frame.target[0], frame.target[1], zOffset]}
+      rotation={[Math.PI / 2, 0, 0]}
       args={[frame.gridSize, frame.gridSize]}
       cellSize={frame.gridCellSize}
-      cellThickness={0.6}
-      cellColor="#1e272c"
+      cellThickness={0.55}
+      cellColor="#3e4850"
       sectionSize={frame.gridSectionSize}
-      sectionThickness={1.1}
-      sectionColor="#3a6578"
+      sectionThickness={1.0}
+      sectionColor="#579eba"
       fadeDistance={fadeDistance}
-      fadeStrength={1.6}
+      fadeStrength={1.0}
       side={DoubleSide}
       infiniteGrid
     />

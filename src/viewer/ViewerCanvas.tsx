@@ -36,9 +36,13 @@ function ViewerScene() {
 
   return (
     <>
-      <SceneLighting />
+      {displayMode === 'material' ? <SceneLighting /> : null}
 
-      {document ? <ModelObject document={document} displayMode={displayMode} /> : null}
+      {document ? (
+        <group rotation={[Math.PI / 2, 0, 0]}>
+          <ModelObject document={document} displayMode={displayMode} />
+        </group>
+      ) : null}
 
       <FloorGrid visible={isGridVisible} frame={frame} />
 
@@ -61,7 +65,13 @@ export function ViewerCanvas() {
     <div className="absolute inset-0 h-full w-full">
       <Canvas
         dpr={[1, 2]}
-        camera={{ fov: DEFAULT_FOV, near: 0.05, far: 200, position: [2.7, 1.8, 3.6] }}
+        camera={{
+          fov: DEFAULT_FOV,
+          near: 0.05,
+          far: 200,
+          up: [0, 0, 1],
+          position: [2.7, -3.6, 1.8],
+        }}
         gl={{
           antialias: true,
           alpha: true,

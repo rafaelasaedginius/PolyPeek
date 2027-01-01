@@ -8,14 +8,14 @@ export interface CameraFrame {
   radius: number;
   near: number;
   far: number;
-  minY: number;
+  minZ: number;
   size: Vec3Tuple;
   gridSize: number;
   gridCellSize: number;
   gridSectionSize: number;
 }
 
-const DEFAULT_VIEW_DIRECTION = new Vector3(1, 0.65, 1.35).normalize();
+const DEFAULT_VIEW_DIRECTION = new Vector3(1, -1.35, 0.65).normalize();
 
 function computeGridMetrics(maxDimension: number): {
   gridCellSize: number;
@@ -58,7 +58,7 @@ export function createDefaultFrame(): CameraFrame {
     radius: 1,
     near: 0.05,
     far: 200,
-    minY: 0,
+    minZ: 0,
     size: [0, 0, 0],
     ...grid,
   };
@@ -80,11 +80,15 @@ export function computeModelFrame(
     return createDefaultFrame();
   }
 
-  const center = box.getCenter(new Vector3());
-  const size = box.getSize(new Vector3());
+  const rawCenter = box.getCenter(new Vector3());
+  const rawSize = box.getSize(new Vector3());
   const sphere = box.getBoundingSphere(new Sphere());
 
-  const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+  const centerZUp = new Vector3(rawCenter.x, -rawCenter.z, rawCenter.y);
+  const sizeZUp: Vec3Tuple = [rawSize.x, rawSize.z, rawSize.y];
+  const minZ = box.min.y;
+
+  const maxDimension = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
   const radius = Math.max(sphere.radius, maxDimension * 0.5, 0.001);
 
   const safeAspect = Math.max(aspect, 0.25);
@@ -93,7 +97,7 @@ export function computeModelFrame(
   const limitingHalfFov = Math.min(vFov, hFov) / 2;
 
   const distance = (radius / Math.sin(limitingHalfFov)) * padding;
-  const cameraPos = center
+  const cameraPos = centerZUp
     .clone()
     .addScaledVector(DEFAULT_VIEW_DIRECTION, distance);
 
@@ -102,14 +106,14 @@ export function computeModelFrame(
   const grid = computeGridMetrics(maxDimension);
 
   return {
-    target: [center.x, center.y, center.z],
+    target: [centerZUp.x, centerZUp.y, centerZUp.z],
     position: [cameraPos.x, cameraPos.y, cameraPos.z],
     distance,
     radius,
     near,
     far,
-    minY: box.min.y,
-    size: [size.x, size.y, size.z],
+    minZ,
+    size: sizeZUp,
     ...grid,
   };
 }
@@ -121,7 +125,7 @@ export function computeAxisViewPosition(
 ): Vec3Tuple {
   const dir = new Vector3(axis[0], axis[1], axis[2]);
   if (dir.lengthSq() === 0) {
-    return [target[0], target[1], target[2] + distance];
+    return [target[0], target[1] - distance, target[2]];
   }
   dir.normalize();
   return [

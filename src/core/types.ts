@@ -24,6 +24,51 @@ export interface OriginalMeshFaces {
   faces: number[][];
 }
 
+export interface TriangulatedMeshInput {
+  name: string;
+  vertexCount: number;
+  positions: Float32Array;
+  indices: Uint32Array | null;
+}
+
+export interface TextureStatInfo {
+  name: string;
+  width: number | null;
+  height: number | null;
+}
+
+export interface BoundingBoxDimensions {
+  width: number;
+  height: number;
+  depth: number;
+}
+
+export interface MeshAnalysisInput {
+  meshes: TriangulatedMeshInput[];
+  originalFaces: OriginalMeshFaces[] | null;
+  materialCount: number;
+  textures: TextureStatInfo[];
+  uvSets: string[];
+  animationCount: number;
+  boneCount: number;
+  boundingBox: BoundingBoxDimensions;
+}
+
+export interface MeshStatistics {
+  meshCount: number;
+  vertexCount: number;
+  edgeCount: number;
+  triangleCount: number;
+  quadCount: number | null;
+  ngonCount: number | null;
+  materialCount: number;
+  textures: TextureStatInfo[];
+  uvSets: string[];
+  animationCount: number;
+  boneCount: number;
+  boundingBox: BoundingBoxDimensions;
+}
+
 export interface ModelFileInfo {
   name: string;
   format: ModelFormat;

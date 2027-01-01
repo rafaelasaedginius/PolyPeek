@@ -1,3 +1,4 @@
+export { analyzeMesh } from './analyzeMesh';
 export {
   ACCEPTED_FILE_EXTENSIONS,
   LARGE_FILE_WARNING_BYTES,
@@ -10,13 +11,18 @@ export {
 export type {
   AppStatus,
   AppView,
+  BoundingBoxDimensions,
   DisplayMode,
+  MeshAnalysisInput,
+  MeshStatistics,
   ModelDocument,
   ModelFileInfo,
   ModelFormat,
   ModelMetadata,
   ModelTransform,
   OriginalMeshFaces,
+  TextureStatInfo,
   TransformMode,
+  TriangulatedMeshInput,
   Vec3Tuple,
 } from './types';
