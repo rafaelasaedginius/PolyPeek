@@ -10,6 +10,7 @@ import {
   type MeshStatistics,
   type ModelDocument,
   type ModelTransform,
+  type SampleModelId,
   type TransformMode,
 } from '../core';
 import { loadModel, loadSampleModel } from '../loaders';
@@ -21,7 +22,7 @@ import { runMeshAnalysis } from './runMeshAnalysis';
 
 export interface AppStoreDependencies {
   loadFiles?: (files: File[]) => Promise<ModelDocument>;
-  loadSample?: () => Promise<ModelDocument>;
+  loadSample?: (sampleId?: SampleModelId) => Promise<ModelDocument>;
   analyzeDocument?: (document: ModelDocument) => Promise<MeshStatistics>;
 }
 
@@ -43,7 +44,7 @@ export interface AppStoreState {
   error: string | null;
   enterViewer: () => void;
   openFiles: (files: File[]) => Promise<void>;
-  openSampleModel: () => Promise<void>;
+  openSampleModel: (sampleId?: SampleModelId) => Promise<void>;
   resetSession: () => void;
   togglePanel: () => void;
   setPanelOpen: (open: boolean) => void;
@@ -216,7 +217,7 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
         }
       },
 
-      openSampleModel: async () => {
+      openSampleModel: async (sampleId: SampleModelId = 'glb') => {
         const requestId = ++activeRequestId;
         clearTextureSubscription();
         set({
@@ -227,7 +228,7 @@ export function createAppStore(deps: AppStoreDependencies = {}) {
         });
 
         try {
-          const nextDocument = await loadSample();
+          const nextDocument = await loadSample(sampleId);
           if (requestId !== activeRequestId) {
             nextDocument.dispose();
             return;

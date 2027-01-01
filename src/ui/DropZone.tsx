@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { useAppStore } from '../state';
+import { SampleModelMenu } from './SampleModelMenu';
 
 interface DropZoneProps {
   onPickFiles: () => void;
@@ -13,7 +14,6 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
   const status = useAppStore((state) => state.status);
   const document = useAppStore((state) => state.document);
   const openFiles = useAppStore((state) => state.openFiles);
-  const openSampleModel = useAppStore((state) => state.openSampleModel);
 
   const [isDragging, setIsDragging] = useState(false);
   const dragDepthRef = useRef(0);
@@ -102,7 +102,7 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
             </span>
           </div>
 
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          <div className="relative z-30 mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <button
               type="button"
               onClick={onPickFiles}
@@ -110,13 +110,7 @@ export function DropZone({ onPickFiles, showEmptyCard = true, children }: DropZo
             >
               Choose Files
             </button>
-            <button
-              type="button"
-              onClick={() => void openSampleModel()}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-raised px-4 py-2.5 text-sm font-medium text-ink transition hover:border-accent/45 hover:bg-border-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Load Sample Model
-            </button>
+            <SampleModelMenu label="Load Sample" variant="card" />
           </div>
 
           <p className="mt-5 text-[11px] text-ink-subtle">

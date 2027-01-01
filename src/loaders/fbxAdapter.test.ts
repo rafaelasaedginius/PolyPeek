@@ -1,5 +1,6 @@
 import { Mesh, MeshPhongMaterial } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { analyzeMesh } from '../core';
 import { loadModel } from './index';
 
 function createMinimalAsciiFbx(texturePath?: string): string {
@@ -156,6 +157,26 @@ describe('FBX loader', () => {
       }
     });
     expect(meshCount).toBe(1);
+    expect(doc.originalFaces).not.toBeNull();
+    expect(doc.originalFaces!.length).toBe(1);
+    expect(doc.originalFaces![0]!.meshName).toBe('Plane');
+
+    const stats = analyzeMesh({
+      meshes: [],
+      originalFaces: doc.originalFaces,
+      materialCount: 1,
+      textures: [],
+      uvSets: [],
+      animationCount: 0,
+      boneCount: 0,
+      boundingBox: { width: 2, height: 2, depth: 0 },
+    });
+
+    expect(stats.vertexCount).toBe(4);
+    expect(stats.edgeCount).toBe(4);
+    expect(stats.triangleCount).toBe(0);
+    expect(stats.quadCount).toBe(1);
+    expect(stats.ngonCount).toBe(0);
 
     doc.dispose();
   });

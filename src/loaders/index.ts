@@ -17,4 +17,6 @@ export {
 export { createModelLoader, loadModel } from './loadModel';
 export { getSampleModelUrl, loadSampleModel, SAMPLE_MODEL_FILENAME } from './loadSampleModel';
 export { objAdapter } from './objAdapter';
+export { decodeFbxPolygonVertexIndices, parseFbxOriginalFaces } from './parseFbxOriginalFaces';
+export { parseObjOriginalFaces } from './parseObjOriginalFaces';
 export type { LoaderContext, ModelLoaderAdapter } from './types';

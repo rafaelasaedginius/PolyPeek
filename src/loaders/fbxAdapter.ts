@@ -8,6 +8,8 @@ import {
   MISSING_TEXTURE_DATA_URI,
 } from './companionTextures';
 import { createModelDisposer } from './dispose';
+import { ensureVertexNormals } from './normalizeGeometry';
+import { parseFbxOriginalFaces } from './parseFbxOriginalFaces';
 import type { LoaderContext, ModelLoaderAdapter } from './types';
 
 const FBX_BINARY_MAGIC = 'Kaydara FBX Binary  \0';
@@ -153,12 +155,15 @@ export const fbxAdapter: ModelLoaderAdapter = {
       throw new Error(`Failed to parse FBX file "${context.primaryFile.name}": ${detail}`);
     }
 
+    ensureVertexNormals(parsedRoot);
     detachMissingTextures(parsedRoot);
     warnings.push(...textureLookup.getMissingTextureWarnings());
 
     const metadata = binary
       ? extractBinaryFbxMetadata(buffer, parsedRoot.userData['unitScaleFactor'])
       : extractAsciiFbxMetadata(asciiText);
+
+    const originalFaces = parseFbxOriginalFaces(buffer, binary ? undefined : asciiText);
 
     return {
       object: parsedRoot,
@@ -167,7 +172,7 @@ export const fbxAdapter: ModelLoaderAdapter = {
         format: 'fbx',
         sizeBytes: context.primaryFile.size,
       },
-      originalFaces: null,
+      originalFaces,
       metadata,
       warnings,
       dispose: createModelDisposer(parsedRoot, [...context.objectUrls]),

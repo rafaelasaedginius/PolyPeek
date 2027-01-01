@@ -2,6 +2,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { ModelDocument, ModelMetadata } from '../core';
 import { createModelDisposer } from './dispose';
 import { configureGlbDecoders, extractGlbExtensions } from './glbDecoders';
+import { ensureVertexNormals } from './normalizeGeometry';
 import type { LoaderContext, ModelLoaderAdapter } from './types';
 
 const GLB_MAGIC = 0x46546c67;
@@ -56,6 +57,7 @@ export const glbAdapter: ModelLoaderAdapter = {
 
     const root = gltf.scene;
     root.animations = gltf.animations;
+    ensureVertexNormals(root);
 
     return {
       object: root,

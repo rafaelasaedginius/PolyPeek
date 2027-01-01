@@ -1,5 +1,6 @@
 import { Mesh, MeshPhongMaterial } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { analyzeMesh } from '../core';
 import { loadModel } from './index';
 
 const CUBE_OBJ_WITH_MTL = `# Blender 4.2.0
@@ -142,5 +143,33 @@ map_Bump -bm 1.0 C:\\maps\\missing_normal.jpg
     const emptyObj = new File(['# empty file\n'], 'empty.obj');
 
     await expect(loadModel([emptyObj])).rejects.toThrow(/vertex|empty|invalid/i);
+  });
+
+  it('extracts original quad faces for OBJ cube yielding 8 vertices, 12 edges, and 6 quads in analyzeMesh', async () => {
+    const objFile = new File([CUBE_OBJ_WITH_MTL], 'crate.obj');
+    const doc = await loadModel([objFile]);
+
+    expect(doc.originalFaces).not.toBeNull();
+    expect(doc.originalFaces!.length).toBe(1);
+    expect(doc.originalFaces![0]!.meshName).toBe('Crate');
+
+    const stats = analyzeMesh({
+      meshes: [],
+      originalFaces: doc.originalFaces,
+      materialCount: 1,
+      textures: [],
+      uvSets: [],
+      animationCount: 0,
+      boneCount: 0,
+      boundingBox: { width: 2, height: 2, depth: 2 },
+    });
+
+    expect(stats.vertexCount).toBe(8);
+    expect(stats.edgeCount).toBe(12);
+    expect(stats.triangleCount).toBe(0);
+    expect(stats.quadCount).toBe(6);
+    expect(stats.ngonCount).toBe(0);
+
+    doc.dispose();
   });
 });

@@ -3,6 +3,7 @@ import {
   Color,
   DataTexture,
   Group,
+  LineBasicMaterial,
   LineSegments,
   Material,
   Mesh,
@@ -43,8 +44,18 @@ function createSampleScene() {
   return { root, meshA, meshB, standardMat, texture, multiMatArray, subMat1, subMat2 };
 }
 
+function collectEdgeOverlays(root: Group): LineSegments[] {
+  const overlays: LineSegments[] = [];
+  root.traverse((node) => {
+    if (node instanceof LineSegments && node.userData['isTopologyOverlay'] === true) {
+      overlays.push(node);
+    }
+  });
+  return overlays;
+}
+
 describe('createDisplayModeController', () => {
-  it('switches to unlit MatCap solid and wireframe without mutating original materials or textures', () => {
+  it('switches across solid, wireframe, topology, and material without mutating original materials or textures', () => {
     const { root, meshA, meshB, standardMat, texture, multiMatArray, subMat1, subMat2 } =
       createSampleScene();
     const controller = createDisplayModeController(root);
@@ -63,29 +74,35 @@ describe('createDisplayModeController', () => {
 
     controller.apply('wireframe');
 
-    expect(meshA.material).not.toBe(standardMat);
     expect(meshA.material).toBeInstanceOf(MeshBasicMaterial);
-    expect((meshA.material as MeshBasicMaterial).wireframe).toBe(true);
+    expect((meshA.material as MeshBasicMaterial).colorWrite).toBe(false);
+    const wireOverlays = collectEdgeOverlays(root);
+    expect(wireOverlays.length).toBe(2);
+    expect(wireOverlays.every((overlay) => overlay.visible)).toBe(true);
+    expect(wireOverlays[0]!.material).toBeInstanceOf(LineBasicMaterial);
     expect(standardMat.wireframe).toBe(false);
     expect(standardMat.map).toBe(texture);
 
     controller.apply('topology');
 
     expect(meshA.material).toBeInstanceOf(MeshMatcapMaterial);
-    expect((meshA.material as MeshMatcapMaterial).matcap).toBeInstanceOf(DataTexture);
+    const topoOverlays = collectEdgeOverlays(root);
+    expect(topoOverlays).toEqual(wireOverlays);
+    expect(topoOverlays.every((overlay) => overlay.visible)).toBe(true);
     expect(standardMat.wireframe).toBe(false);
 
     controller.apply('material');
 
     expect(meshA.material).toBe(standardMat);
     expect(meshB.material).toBe(multiMatArray);
+    expect(collectEdgeOverlays(root).every((overlay) => !overlay.visible)).toBe(true);
     expect(standardMat.color.getHexString()).toBe('ff5522');
     expect(standardMat.map).toBe(texture);
 
     controller.dispose();
   });
 
-  it('restores original materials and disposes only override materials and MatCap texture on dispose', () => {
+  it('restores original materials and disposes only override materials, MatCap texture, and edge geometries on dispose', () => {
     const { root, meshA, meshB, standardMat, multiMatArray, subMat1, subMat2 } =
       createSampleScene();
     const origDisposeSpy = vi.spyOn(standardMat, 'dispose');
@@ -99,8 +116,14 @@ describe('createDisplayModeController', () => {
     const matcapDisposeSpy = vi.spyOn(solidOverride.matcap!, 'dispose');
 
     controller.apply('wireframe');
-    const wireframeOverride = meshA.material as MeshBasicMaterial;
-    const wireframeDisposeSpy = vi.spyOn(wireframeOverride, 'dispose');
+    const wireframeSurface = meshA.material as MeshBasicMaterial;
+    const wireframeSurfaceDisposeSpy = vi.spyOn(wireframeSurface, 'dispose');
+    const overlays = collectEdgeOverlays(root);
+    const wireLineDisposeSpy = vi.spyOn(overlays[0]!.material as LineBasicMaterial, 'dispose');
+    const edgeGeomDisposeSpy = vi.spyOn(overlays[0]!.geometry, 'dispose');
+
+    controller.apply('topology');
+    const topoLineDisposeSpy = vi.spyOn(overlays[0]!.material as LineBasicMaterial, 'dispose');
 
     controller.dispose();
 
@@ -108,7 +131,11 @@ describe('createDisplayModeController', () => {
     expect(meshB.material).toBe(multiMatArray);
     expect(solidDisposeSpy).toHaveBeenCalledTimes(1);
     expect(matcapDisposeSpy).toHaveBeenCalledTimes(1);
-    expect(wireframeDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(wireframeSurfaceDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(wireLineDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(topoLineDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(edgeGeomDisposeSpy).toHaveBeenCalledTimes(1);
+    expect(collectEdgeOverlays(root).length).toBe(0);
     expect(origDisposeSpy).not.toHaveBeenCalled();
     expect(sub1DisposeSpy).not.toHaveBeenCalled();
     expect(sub2DisposeSpy).not.toHaveBeenCalled();
@@ -130,45 +157,7 @@ describe('createDisplayModeController', () => {
     controller.dispose();
   });
 
-  it('renders unlit MatCap solid plus visible topology edge LineSegments overlay in topology mode and hides/disposes it cleanly', () => {
-    const { root, meshA, standardMat } = createSampleScene();
-    const controller = createDisplayModeController(root, null);
-
-    controller.apply('topology');
-
-    expect(meshA.material).toBeInstanceOf(MeshMatcapMaterial);
-    expect(meshA.material).not.toBe(standardMat);
-
-    const overlays: LineSegments[] = [];
-    root.traverse((node) => {
-      if (node instanceof LineSegments && node.userData['isTopologyOverlay'] === true) {
-        overlays.push(node);
-      }
-    });
-    expect(overlays.length).toBe(2);
-    expect(overlays.every((overlay) => overlay.visible)).toBe(true);
-
-    controller.apply('solid');
-    expect(overlays.every((overlay) => !overlay.visible)).toBe(true);
-
-    controller.apply('material');
-    expect(meshA.material).toBe(standardMat);
-    expect(overlays.every((overlay) => !overlay.visible)).toBe(true);
-
-    const firstOverlayGeomDispose = vi.spyOn(overlays[0]!.geometry, 'dispose');
-    controller.dispose();
-
-    expect(firstOverlayGeomDispose).toHaveBeenCalledTimes(1);
-    const remainingOverlays: LineSegments[] = [];
-    root.traverse((node) => {
-      if (node instanceof LineSegments && node.userData['isTopologyOverlay'] === true) {
-        remainingOverlays.push(node);
-      }
-    });
-    expect(remainingOverlays.length).toBe(0);
-  });
-
-  it('uses originalFaces without triangulation diagonals when provided in topology mode', () => {
+  it('renders identical original-face quad/n-gon edges in both wireframe and topology modes without triangulation diagonals', () => {
     const { root } = createSampleScene();
     const quadCube: OriginalMeshFaces[] = [
       {
@@ -195,17 +184,17 @@ describe('createDisplayModeController', () => {
     ];
 
     const controller = createDisplayModeController(root, quadCube);
-    controller.apply('topology');
+    controller.apply('wireframe');
+    const wireOverlays = collectEdgeOverlays(root);
+    expect(wireOverlays.length).toBe(1);
+    expect(wireOverlays[0]!.geometry.getAttribute('position').count).toBe(24);
+    expect((wireOverlays[0]!.material as LineBasicMaterial).depthTest).toBe(false);
 
-    const overlays: LineSegments[] = [];
-    root.traverse((node) => {
-      if (node instanceof LineSegments && node.userData['isTopologyOverlay'] === true) {
-        overlays.push(node);
-      }
-    });
-    expect(overlays.length).toBe(1);
-    const posAttr = overlays[0]!.geometry.getAttribute('position');
-    expect(posAttr.count).toBe(24);
+    controller.apply('topology');
+    const topoOverlays = collectEdgeOverlays(root);
+    expect(topoOverlays).toEqual(wireOverlays);
+    expect(topoOverlays[0]!.geometry.getAttribute('position').count).toBe(24);
+    expect((topoOverlays[0]!.material as LineBasicMaterial).depthTest).toBe(true);
 
     controller.dispose();
   });

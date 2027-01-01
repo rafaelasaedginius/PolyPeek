@@ -1,6 +1,7 @@
 import { useAppStore } from '../state';
 import { FloatingHexagons } from './FloatingHexagons';
 import { HeroTitleFrame } from './HeroTitleFrame';
+import { SampleModelMenu } from './SampleModelMenu';
 
 interface HomePageProps {
   onPickFiles: () => void;
@@ -25,7 +26,6 @@ const HIGHLIGHTS = [
 
 export function HomePage({ onPickFiles }: HomePageProps) {
   const enterViewer = useAppStore((state) => state.enterViewer);
-  const openSampleModel = useAppStore((state) => state.openSampleModel);
 
   return (
     <div
@@ -118,7 +118,7 @@ export function HomePage({ onPickFiles }: HomePageProps) {
           </p>
         </HeroTitleFrame>
 
-        <div className="mt-4 flex w-full max-w-md flex-col items-center justify-center gap-2.5 sm:w-auto sm:max-w-none sm:flex-row">
+        <div className="relative z-30 mt-4 flex w-full max-w-md flex-col items-center justify-center gap-2.5 sm:w-auto sm:max-w-none sm:flex-row">
           <button
             type="button"
             onClick={onPickFiles}
@@ -138,13 +138,7 @@ export function HomePage({ onPickFiles }: HomePageProps) {
             <span>Upload Your 3D Model</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => void openSampleModel()}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface/85 px-6 py-2.5 text-sm font-medium text-ink backdrop-blur-sm transition hover:border-accent/50 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto"
-          >
-            <span>Try Sample Model</span>
-          </button>
+          <SampleModelMenu label="Try Sample Model" variant="hero" />
         </div>
 
         <button

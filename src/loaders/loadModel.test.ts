@@ -151,6 +151,27 @@ describe('loadModel and GLB adapter', () => {
     }
   });
 
+  it('loads OBJ+MTL sample bundle when sampleId is obj', async () => {
+    const objText = 'mtllib sample.mtl\no Quad\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nusemtl M\nf 1 2 3 4\n';
+    const mtlText = 'newmtl M\nKd 0.3 0.6 0.8\n';
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(objText, { status: 200 }))
+      .mockResolvedValueOnce(new Response(mtlText, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const doc = await loadSampleModel('obj');
+      expect(doc.file.format).toBe('obj');
+      expect(doc.originalFaces).not.toBeNull();
+      expect(doc.originalFaces![0]!.faces).toEqual([[0, 1, 2, 3]]);
+      expect(doc.warnings).toEqual([]);
+      doc.dispose();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('loads only the first primary model and emits a warning when multiple models are dropped', async () => {
     const first = createGlbFile('first.glb', createMinimalTriangleGlb('FirstGen'));
     const second = createGlbFile('second.glb', createMinimalTriangleGlb('SecondGen'));

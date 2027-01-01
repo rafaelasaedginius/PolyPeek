@@ -11,6 +11,8 @@ import {
   type CompanionTextureLookup,
 } from './companionTextures';
 import { createModelDisposer } from './dispose';
+import { ensureVertexNormals } from './normalizeGeometry';
+import { parseObjOriginalFaces } from './parseObjOriginalFaces';
 import type { LoaderContext, ModelLoaderAdapter } from './types';
 
 const MTL_TEXTURE_DIRECTIVES = new Set([
@@ -250,7 +252,10 @@ export const objAdapter: ModelLoaderAdapter = {
       throw new Error(`Failed to parse OBJ file "${context.primaryFile.name}": ${detail}`);
     }
 
+    ensureVertexNormals(root);
     warnings.push(...textureLookup.getMissingTextureWarnings());
+
+    const originalFaces = parseObjOriginalFaces(objText);
 
     return {
       object: root,
@@ -259,7 +264,7 @@ export const objAdapter: ModelLoaderAdapter = {
         format: 'obj',
         sizeBytes: context.primaryFile.size,
       },
-      originalFaces: null,
+      originalFaces: originalFaces.length > 0 ? originalFaces : null,
       metadata: extractObjMetadata(objText),
       warnings,
       dispose: createModelDisposer(root, [...context.objectUrls]),

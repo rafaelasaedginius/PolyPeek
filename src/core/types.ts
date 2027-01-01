@@ -2,6 +2,36 @@ import type { Object3D } from 'three';
 
 export type ModelFormat = 'glb' | 'obj' | 'fbx';
 
+export type SampleModelId = ModelFormat;
+
+export interface SampleModelOption {
+  id: SampleModelId;
+  label: string;
+  format: ModelFormat;
+  description: string;
+}
+
+export const SAMPLE_MODEL_OPTIONS: readonly SampleModelOption[] = [
+  {
+    id: 'glb',
+    label: 'PolyPeek Artifact',
+    format: 'glb',
+    description: 'PBR metallic crystal & rings',
+  },
+  {
+    id: 'obj',
+    label: 'Orbital Astrolabe',
+    format: 'obj',
+    description: 'Quads, tris & n-gons + MTL',
+  },
+  {
+    id: 'fbx',
+    label: 'Recon Probe',
+    format: 'fbx',
+    description: 'Quad-thruster drone (FBX)',
+  },
+] as const;
+
 export type DisplayMode = 'material' | 'solid' | 'wireframe' | 'topology';
 
 export type TransformMode = 'off' | 'translate' | 'rotate' | 'scale';

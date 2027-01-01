@@ -1,4 +1,5 @@
 import { useAppStore } from '../state';
+import { SampleModelMenu } from './SampleModelMenu';
 
 interface HeaderProps {
   onPickFiles: () => void;
@@ -11,7 +12,7 @@ export function Header({ onPickFiles }: HeaderProps) {
   const resetSession = useAppStore((state) => state.resetSession);
 
   return (
-    <header className="flex h-15 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-4 backdrop-blur sm:px-5">
+    <header className="relative z-40 flex h-15 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-4 backdrop-blur sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -51,6 +52,8 @@ export function Header({ onPickFiles }: HeaderProps) {
       ) : null}
 
       <div className="flex shrink-0 items-center gap-2">
+        <SampleModelMenu label="Samples" variant="header" align="right" />
+
         <button
           type="button"
           onClick={onPickFiles}

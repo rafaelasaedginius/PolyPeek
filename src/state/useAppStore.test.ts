@@ -192,4 +192,16 @@ describe('useAppStore', () => {
     expect(store.getState().statistics).toBeNull();
     expect(store.getState().isAnalyzing).toBe(false);
   });
+
+  it('passes selected sample format id through openSampleModel', async () => {
+    const objSample = createFakeDocument('polypeek-sample.obj');
+    const loadSample = vi.fn().mockResolvedValue(objSample.doc);
+    const store = createAppStore({ loadSample });
+
+    await store.getState().openSampleModel('obj');
+
+    expect(loadSample).toHaveBeenCalledWith('obj');
+    expect(store.getState().document).toBe(objSample.doc);
+    expect(store.getState().status).toBe('ready');
+  });
 });

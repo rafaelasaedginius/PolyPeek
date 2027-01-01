@@ -97,20 +97,31 @@ function createSolidOverrideMaterial(): {
     matcap,
     side: DoubleSide,
     polygonOffset: true,
-    polygonOffsetFactor: 1.5,
-    polygonOffsetUnits: 1.5,
+    polygonOffsetFactor: 2.5,
+    polygonOffsetUnits: 2.5,
   });
   material.userData['isDisplayModeOverride'] = true;
   return { material, matcap };
 }
 
-function createWireframeOverrideMaterial(): MeshBasicMaterial {
+function createWireframeSurfaceMaterial(): MeshBasicMaterial {
   const material = new MeshBasicMaterial({
-    name: 'PolyPeekWireframeOverride',
+    name: 'PolyPeekWireframeSurfaceOverride',
+    colorWrite: false,
+    depthWrite: false,
+  });
+  material.userData['isDisplayModeOverride'] = true;
+  return material;
+}
+
+function createWireframeLineMaterial(): LineBasicMaterial {
+  const material = new LineBasicMaterial({
+    name: 'PolyPeekWireframeLineOverride',
     color: '#72b5cf',
-    wireframe: true,
     transparent: true,
     opacity: 0.9,
+    depthTest: false,
+    depthWrite: false,
   });
   material.userData['isDisplayModeOverride'] = true;
   return material;
@@ -121,7 +132,7 @@ function createTopologyLineMaterial(): LineBasicMaterial {
     name: 'PolyPeekTopologyLineOverride',
     color: '#0e202b',
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.92,
     depthTest: true,
     depthWrite: false,
   });
@@ -159,9 +170,10 @@ export function createDisplayModeController(
 
   let solidMaterial: MeshMatcapMaterial | null = null;
   let solidMatcap: DataTexture | null = null;
-  let wireframeMaterial: MeshBasicMaterial | null = null;
+  let wireframeSurfaceMaterial: MeshBasicMaterial | null = null;
+  let wireframeLineMaterial: LineBasicMaterial | null = null;
   let topologyLineMaterial: LineBasicMaterial | null = null;
-  let topologyOverlays: LineSegments[] | null = null;
+  let edgeOverlays: LineSegments[] | null = null;
   let isDisposed = false;
 
   const restoreOriginals = () => {
@@ -179,36 +191,40 @@ export function createDisplayModeController(
     return solidMaterial;
   };
 
-  const ensureTopologyOverlays = () => {
-    if (topologyOverlays !== null) {
-      return topologyOverlays;
+  const ensureEdgeOverlays = (initialMaterial: LineBasicMaterial): LineSegments[] => {
+    if (edgeOverlays !== null) {
+      return edgeOverlays;
     }
 
-    topologyLineMaterial = createTopologyLineMaterial();
     const created: LineSegments[] = [];
 
     if (originalFaces && originalFaces.length > 0) {
-      const meshesByName = new Map<string, Mesh>();
+      const meshesByName = new Map<string, Mesh[]>();
       for (const mesh of originalMaterials.keys()) {
-        if (mesh.name && !meshesByName.has(mesh.name)) {
-          meshesByName.set(mesh.name, mesh);
+        const list = meshesByName.get(mesh.name);
+        if (list) {
+          list.push(mesh);
+        } else {
+          meshesByName.set(mesh.name, [mesh]);
         }
       }
 
       for (const entry of originalFaces) {
         const segments = buildEdgesFromOriginalFaces(entry);
-        const lineNode = buildLineSegmentsNode(segments, topologyLineMaterial);
+        const lineNode = buildLineSegmentsNode(segments, initialMaterial);
         if (!lineNode) {
           continue;
         }
-        const host = meshesByName.get(entry.meshName) ?? root;
+        const candidates = meshesByName.get(entry.meshName);
+        const matchedMesh = candidates && candidates.length > 0 ? candidates.shift() : undefined;
+        const host = matchedMesh ?? root;
         host.add(lineNode);
         created.push(lineNode);
       }
     } else {
       for (const mesh of originalMaterials.keys()) {
         const segments = buildEdgesFromBufferGeometry(mesh.geometry);
-        const lineNode = buildLineSegmentsNode(segments, topologyLineMaterial);
+        const lineNode = buildLineSegmentsNode(segments, initialMaterial);
         if (!lineNode) {
           continue;
         }
@@ -217,16 +233,24 @@ export function createDisplayModeController(
       }
     }
 
-    topologyOverlays = created;
+    edgeOverlays = created;
     return created;
   };
 
-  const setTopologyVisible = (visible: boolean) => {
-    if (!topologyOverlays) {
+  const hideEdgeOverlays = () => {
+    if (!edgeOverlays) {
       return;
     }
-    for (const overlay of topologyOverlays) {
-      overlay.visible = visible;
+    for (const overlay of edgeOverlays) {
+      overlay.visible = false;
+    }
+  };
+
+  const showEdgeOverlaysWith = (lineMaterial: LineBasicMaterial) => {
+    const overlays = ensureEdgeOverlays(lineMaterial);
+    for (const overlay of overlays) {
+      overlay.material = lineMaterial;
+      overlay.visible = true;
     }
   };
 
@@ -238,18 +262,21 @@ export function createDisplayModeController(
 
       if (mode === 'material') {
         restoreOriginals();
-        setTopologyVisible(false);
+        hideEdgeOverlays();
         return;
       }
 
       if (mode === 'wireframe') {
-        if (!wireframeMaterial) {
-          wireframeMaterial = createWireframeOverrideMaterial();
+        if (!wireframeSurfaceMaterial) {
+          wireframeSurfaceMaterial = createWireframeSurfaceMaterial();
+        }
+        if (!wireframeLineMaterial) {
+          wireframeLineMaterial = createWireframeLineMaterial();
         }
         for (const mesh of originalMaterials.keys()) {
-          mesh.material = wireframeMaterial;
+          mesh.material = wireframeSurfaceMaterial;
         }
-        setTopologyVisible(false);
+        showEdgeOverlaysWith(wireframeLineMaterial);
         return;
       }
 
@@ -259,10 +286,12 @@ export function createDisplayModeController(
       }
 
       if (mode === 'topology') {
-        ensureTopologyOverlays();
-        setTopologyVisible(true);
+        if (!topologyLineMaterial) {
+          topologyLineMaterial = createTopologyLineMaterial();
+        }
+        showEdgeOverlaysWith(topologyLineMaterial);
       } else {
-        setTopologyVisible(false);
+        hideEdgeOverlays();
       }
     },
 
@@ -273,21 +302,23 @@ export function createDisplayModeController(
       isDisposed = true;
       restoreOriginals();
 
-      if (topologyOverlays) {
-        for (const overlay of topologyOverlays) {
+      if (edgeOverlays) {
+        for (const overlay of edgeOverlays) {
           overlay.parent?.remove(overlay);
           overlay.geometry.dispose();
         }
-        topologyOverlays = null;
+        edgeOverlays = null;
       }
 
       solidMaterial?.dispose();
       solidMatcap?.dispose();
-      wireframeMaterial?.dispose();
+      wireframeSurfaceMaterial?.dispose();
+      wireframeLineMaterial?.dispose();
       topologyLineMaterial?.dispose();
       solidMaterial = null;
       solidMatcap = null;
-      wireframeMaterial = null;
+      wireframeSurfaceMaterial = null;
+      wireframeLineMaterial = null;
       topologyLineMaterial = null;
       originalMaterials.clear();
     },
