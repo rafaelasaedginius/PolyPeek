@@ -237,4 +237,29 @@ describe('loadModel and GLB adapter', () => {
 
     revokeSpy.mockRestore();
   });
+
+  it('still disposes original materials and textures if mesh material was temporarily overridden', () => {
+    const group = new Group();
+    const geometry = new BufferGeometry();
+    const texture = new Texture();
+    const originalMaterial = new MeshStandardMaterial({ map: texture });
+    const overrideMaterial = new MeshStandardMaterial();
+    overrideMaterial.userData['isDisplayModeOverride'] = true;
+
+    const mesh = new Mesh(geometry, originalMaterial);
+    group.add(mesh);
+
+    const dispose = createModelDisposer(group, []);
+
+    const origMatDispose = vi.spyOn(originalMaterial, 'dispose');
+    const origTexDispose = vi.spyOn(texture, 'dispose');
+    const overrideDispose = vi.spyOn(overrideMaterial, 'dispose');
+
+    mesh.material = overrideMaterial;
+    dispose();
+
+    expect(origMatDispose).toHaveBeenCalledTimes(1);
+    expect(origTexDispose).toHaveBeenCalledTimes(1);
+    expect(overrideDispose).not.toHaveBeenCalled();
+  });
 });

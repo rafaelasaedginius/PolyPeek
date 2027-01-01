@@ -5,6 +5,7 @@ import { useAppStore } from '../state';
 import { CameraRig } from './CameraRig';
 import { FloorGrid } from './FloorGrid';
 import { computeModelFrame, createDefaultFrame } from './framing';
+import { ModelObject } from './ModelObject';
 import { OrientationGizmo } from './OrientationGizmo';
 import { SceneLighting } from './SceneLighting';
 
@@ -12,6 +13,7 @@ const DEFAULT_FOV = 45;
 
 function ViewerScene() {
   const document = useAppStore((state) => state.document);
+  const displayMode = useAppStore((state) => state.displayMode);
   const isGridVisible = useAppStore((state) => state.isGridVisible);
   const isAutoRotate = useAppStore((state) => state.isAutoRotate);
   const autoRotateSpeed = useAppStore((state) => state.autoRotateSpeed);
@@ -36,7 +38,7 @@ function ViewerScene() {
     <>
       <SceneLighting />
 
-      {document ? <primitive object={document.object} /> : null}
+      {document ? <ModelObject document={document} displayMode={displayMode} /> : null}
 
       <FloorGrid visible={isGridVisible} frame={frame} />
 
